@@ -19,9 +19,10 @@ export function identifier(req, res, next) {
 			req.user = jwtVerified;
 			next();
 		} else {
-			throw new Error('error in the token');
+			return res.status(403).json({ success: false, message: 'Invalid token' });
 		}
 	} catch (error) {
 		console.log(error);
+		return res.status(403).json({ success: false, message: 'Invalid token' });
 	}
 }

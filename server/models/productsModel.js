@@ -1,6 +1,6 @@
-import { Schema, model } from 'mongoose';
+const { Schema, model } = require('mongoose');
 
-const postSchema = Schema(
+const productSchema = Schema(
 	{
 		title: {
 			type: String,
@@ -23,17 +23,15 @@ const postSchema = Schema(
 			trim: true,
 		},
 		price: {
-			type: number,
+			type: Number,
 			required: [true, 'price is required!'],
-			trim: true,
 		},
 		imageUrl: {
-			type: Array,
+			type: [String],
 			required: [true, 'ImageUrl is required!'],
-			trim: true,
 		},
 	},
 	{ timestamps: true }
 );
 
-export default model('Post', postSchema);
+module.exports = model('Post', productSchema);

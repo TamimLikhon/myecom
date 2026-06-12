@@ -1,14 +1,15 @@
 import mongoose from "mongoose";
+
 const MONGODB_URI = process.env.MONGODB_URI!;
 
 if (!MONGODB_URI) {
   throw new Error("Please define mongo_uri in env variables");
 }
 
-let cached = global.mongoose;
+let cached = (global as any).mongoose;
 
 if (!cached) {
-  cached = global.mongoose = { conn: null, promise: null };
+  cached = (global as any).mongoose = { conn: null, promise: null };
 }
 
 export async function connectToDatabase() {
@@ -22,7 +23,7 @@ export async function connectToDatabase() {
       maxPoolSize: 10,
     };
 
-    mongoose.connect(MONGODB_URI, opts).then(() => mongoose.connection);
+    cached.promise = mongoose.connect(MONGODB_URI, opts);
   }
 
   try {
@@ -34,3 +35,5 @@ export async function connectToDatabase() {
 
   return cached.conn;
 }
+
+export const connectMongoDB = connectToDatabase;

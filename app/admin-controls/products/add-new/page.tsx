@@ -1,7 +1,7 @@
 'use client';
 
 import { fetchAllCategoryAction } from '@/actions/categoryActions';
-import { addNewsAction } from '@/actions/newsActions';
+import { addProductAction } from '@/actions/productsAction';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
@@ -47,7 +47,7 @@ export default function AddNews() {
 					formData.append('description', content);
 					formData.append('author', session?.user?.mongoId ?? '');
 
-					const data = await addNewsAction(formData);
+					const data = await addProductAction(formData);
 					if (data?.success) {
 						formRef.current?.reset();
 						setSelectedFile(null);
@@ -100,9 +100,10 @@ export default function AddNews() {
 					))}
 				</div>
 				<FileInput
-					nameAttr={'thumbnailImage'}
+					nameAttr={'imageUrl'}
 					setSelectedFile={setSelectedFile}
 					selectedFile={selectedFile}
+					requiredAttr={true}
 				/>
 
 				<TipTap

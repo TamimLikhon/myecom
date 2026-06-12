@@ -1,0 +1,36 @@
+import { Schema, model } from 'mongoose';
+
+const salesSchema = Schema(
+	{
+		buyerName: {
+			type: String,
+			required: true,
+		},
+		buyernumber: {
+			type: Number,
+			required: true,
+		},
+        productId: {
+            type: Schema.Types.ObjectId,
+            ref: 'Inventory',
+            required: true,
+        },
+		quantity: {
+			type: Number,
+			required: true,
+		},
+        price: {
+            type: Number,
+            required: true,
+        },
+        checkoutby: {
+            type: Schema.Types.ObjectId,
+            ref: 'moderator',
+        }
+	},
+	{
+		timestamps: true,
+	}
+);
+
+export default model('Sales', salesSchema);

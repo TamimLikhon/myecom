@@ -1,172 +1,136 @@
 'use server';
 
-import fileUploader from '@/lib/fileUploader';
-import {ConnectToDatabase} from '@/lib/mongodb';
+import { uploadToR2 } from '@/lib/cloudflareUploader';
+import { connectToDatabase, verifyAdmin } from '@/lib/mongodb';
 import Product from '@/model/product';
 import Joi from 'joi';
 
-const joiProductCreateSchema = Joi.object({
-	title: Joi.string().required(),
-	shortDescription: Joi.string().required(),
-	categories: Joi.array().items(Joi.string().min(1).required()),
-	description: Joi.string().required(),
-	author: Joi.string().required(),
-	thumbnailURL: Joi.string().required(),
+const productCreateSchema = Joi.object({
+  title: Joi.string().min(3).max(60).required(),
+  description: Joi.string().min(3).max(600).required(),
+  price: Joi.number().min(0).required(),
+  category: Joi.string().required(),
+  imageUrl: Joi.array().items(Joi.string()).min(1).required(),
+  userId: Joi.string().required(),
 });
 
-const joiProductUpdateSchema = Joi.object({
-	title: Joi.string().required(),
-	shortDescription: Joi.string().required(),
-	categories: Joi.array().items(Joi.string().min(1).required()),
-	description: Joi.string().required(),
-	author: Joi.string().required(),
-	thumbnailURL: Joi.string().allow('').optional(),
+const productUpdateSchema = Joi.object({
+  title: Joi.string().min(3).max(60).required(),
+  description: Joi.string().min(3).max(600).required(),
+  price: Joi.number().min(0).required(),
+  category: Joi.string().required(),
+  imageUrl: Joi.array().items(Joi.string()).optional(),
+  userId: Joi.string().required(),
 });
-
-const createSlug = (title) => {
-	return title
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9\s-]/g, '')
-		.replace(/\s+/g, '-')
-		.replace(/-+/g, '-');
-};
 
 export const fetchProductAction = async (_id) => {
-	try {
-		await ConnectToDatabase();
-
-		const result = await Product.findOne({ _id });
-		const dataObj = JSON.parse(JSON.stringify(result));
-		return dataObj;
-	} catch (error) {
-		throw new Error(error.message);
-	}
+  try {
+    await connectToDatabase();
+    const result = await Product.findOne({ _id });
+    return JSON.parse(JSON.stringify(result));
+  } catch (error) {
+    throw new Error(error.message);
+  }
 };
 
 export const addProductAction = async (formData) => {
-	try {
-		const title = formData.get('title')?.toString();
-		const Description = formData.get('Description')?.toString();
-		const imageUrl = formData.get('imageUrl')?.toString();
-		const price = formData.get('price')?.toString();
-		const categories = formData.getAll('categories');
+  try {
+    await verifyAdmin();
 
-		if (
-			!imageUrl ||
-			(imageUrl.type !== 'image/jpeg' &&
-				imageUrl.type !== 'image/png')
-		) {
-			throw new Error('Image is required!');
-		}
+    const title = formData.get('title')?.toString();
+    const description = formData.get('shortDescription')?.toString();
+    const price = Number(formData.get('price')?.toString() ?? 0);
+    const categories = formData.getAll('categories');
+    const thumbnailImage = formData.get('imageUrl');
 
-		const thumbnailURL = await fileUploader(imageUrl, 'images');
+    if (
+      !thumbnailImage ||
+      (thumbnailImage.type !== 'image/jpeg' && thumbnailImage.type !== 'image/png')
+    ) {
+      throw new Error('Image is required and must be JPEG or PNG');
+    }
 
-		const { error, value } = joiProductCreateSchema.validate({
-			title,
-			Description,
-			thumbnailURL,
-			price,
-			categories,
-		});
+    const imageUrl = [await uploadToR2(thumbnailImage, 'products')];
+    const category = categories.length > 0 ? categories[0] : '';
 
-		if (error) {
-			throw new Error(error);
-		}
+    const { error } = productCreateSchema.validate({
+      title,
+      description,
+      price,
+      category,
+      imageUrl,
+    });
+    if (error) throw new Error(error.details[0].message);
 
-		await ConnectToDatabase();
-
-		let slug = createSlug(title);
-
-		let exists = await News.findOne({ slug });
-		let counter = 1;
-		while (exists) {
-			slug = `${createSlug(title)}-${counter}`;
-			exists = await News.findOne({ slug });
-			counter++;
-		}
-
-		const result = await News.create({
-			title,
-			slug,
-			Description,
-			price,
-			categories,
-			thumbnailURL,
-		});
-
-		if (result) {
-			return { success: true };
-		}
-	} catch (error) {
-		return { error: error.message };
-	}
+    await connectToDatabase();
+    await Product.create({
+      title,
+      description,
+      price,
+      category,
+      imageUrl,
+    });
+    return { success: true };
+  } catch (error) {
+    return { error: error.message };
+  }
 };
-
+ 
 export const updateProductAction = async (formData) => {
-	try {
-		const productId = formData.get('productId')?.toString();
-		const title = formData.get('title')?.toString();
-		const description = formData.get('description')?.toString();
-		const imageUrl = formData.get('imageUrl');
-		const categories = formData.getAll('categories');
-		const price = formData.get('price')?.toString();
+  try {
+    await verifyAdmin();
 
-		let thumbnailURL;
+    const productId = formData.get('productId')?.toString();
+    const title = formData.get('title')?.toString();
+    const description = formData.get('description')?.toString();
+    const price = Number(formData.get('price')?.toString() ?? 0);
+    const categories = formData.getAll('categories');
+    const thumbnailImage = formData.get('imageUrl');
 
-		if (
-			imageUrl &&
-			imageUrl.size > 0 &&
-			(imageUrl.type === 'image/jpeg' ||
-				imageUrl.type === 'image/png')
-		) {
-			thumbnailURL = await fileUploader(imageUrl, 'images');
-		}
+    let imageUrl;
+    if (
+      thumbnailImage &&
+      thumbnailImage.size > 0 &&
+      (thumbnailImage.type === 'image/jpeg' || thumbnailImage.type === 'image/png')
+    ) {
+      imageUrl = [await uploadToR2(thumbnailImage, 'products')];
+    }
 
-		const { error, value } = joiProductUpdateSchema.validate({
-			title,
-			description,
-			price,
-			categories,
-			thumbnailURL,
-		});
+    const category = categories.length > 0 ? categories[0] : '';
 
-		if (error) {
-			throw new Error(error);
-		}
+    const { error } = productUpdateSchema.validate({
+      title,
+      description,
+      price,
+      category,
+      imageUrl,
+    });
+    if (error) throw new Error(error.details[0].message);
 
-		await ConnectToDatabase();
+    await connectToDatabase();
+    const existingProduct = await Product.findById(productId);
+    if (!existingProduct) throw new Error('Product not found');
 
-		const existingProduct = await Product.findById(productId);
-		if (!existingProduct) {
-			throw new Error('Product not found');
-		}
+    existingProduct.title = title;
+    existingProduct.description = description;
+    existingProduct.price = price;
+    existingProduct.category = category;
+    if (imageUrl) existingProduct.imageUrl = imageUrl;
 
-		existingProduct.title = title;
-		existingProduct.description = description;
-		existingProduct.price = price;
-		existingProduct.categories = categories;
-		if (imageUrl.size > 0) {
-			existingProduct.thumbnailURL = thumbnailURL;
-		}
-
-		const result = await existingProduct.save();
-		if (result) {
-			return { success: true };
-		}
-	} catch (error) {
-		return { error: error.message };
-	}
+    await existingProduct.save();
+    return { success: true };
+  } catch (error) {
+    return { error: error.message };
+  }
 };
 
 export const deleteProductsAction = async (_id) => {
-	try {
-		await ConnectToDatabase();
-		const result = await Product.findByIdAndDelete(_id);
-		if (result) {
-			return { success: true };
-		}
-	} catch (error) {
-		return { error: error.message };
-	}
+  try {
+    await verifyAdmin();
+    await connectToDatabase();
+    await Product.findByIdAndDelete(_id);
+    return { success: true };
+  } catch (error) {
+    return { error: error.message };
+  }
 };

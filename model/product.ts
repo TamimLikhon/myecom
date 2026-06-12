@@ -1,7 +1,7 @@
 import mongoose, { Schema, model, models } from "mongoose";
 
 interface IProduct {
-  name: string;
+  title: string;
   description: string;
   price: number;
   category: string;
@@ -11,9 +11,9 @@ interface IProduct {
 
 const productSchema = new Schema<IProduct>(
   {
-    name: {
+    title: {
       type: String,
-      required: [true, 'name is required!'],
+      required: [true, 'title is required!'],
       trim: true,
     },
     description: {

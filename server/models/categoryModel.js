@@ -1,4 +1,4 @@
-import { Schema, model } from 'mongoose';
+const { Schema, model } = require('mongoose');
 
 const categorySchema = Schema(
 	{
@@ -14,11 +14,11 @@ const categorySchema = Schema(
 		},
 		imageUrl: {
 			type: String,
-			required: [true, 'ImageUrl is required!'],
+			required: [true, 'imageUrl is required!'],
 			trim: true,
 		},
 	},
 	{ timestamps: true }
 );
 
-export default model('Category', categorySchema);
+module.exports = model('Category', categorySchema);

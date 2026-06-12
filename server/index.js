@@ -1,21 +1,21 @@
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const cookieParser = require('cookie-parser');
-const mongoose = require('mongoose');
+import express, { json, urlencoded } from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { connect } from 'mongoose';
 
-const authRouter = require('./routers/authRouter');
-const postsRouter = require('./routers/postsRouter');
+import authRouter from './routers/authRouter';
+import productsRouter from './routers/productsRouter';
+import categoryRouter from './routers/categoryRouter';
 
 const app = express();
 app.use(cors());
 app.use(helmet());
 app.use(cookieParser());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(json());
+app.use(urlencoded({ extended: true }));
 
-mongoose
-	.connect(process.env.MONGODB_URI)
+connect(process.env.MONGODB_URI)
 	.then(() => {
 		console.log('Database connected');
 	})
@@ -24,7 +24,8 @@ mongoose
 	});
 
 app.use('/api/auth', authRouter);
-app.use('/api/posts', postsRouter);
+app.use('/api/products', productsRouter);
+app.use('/api/categories', categoryRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });

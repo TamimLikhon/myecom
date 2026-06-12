@@ -1,6 +1,8 @@
 'use client';
 
 import { fetchAllCategoryAction } from '@/actions/categoryActions';
+import { fetchProductAction, updateProductAction } from '@/actions/productsAction';
+import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
@@ -17,7 +19,7 @@ interface ProductData {
 	description: string;
 	price: number;
 	imageUrl: string[];
-	categories: string;
+	category: string;
 }
 
 export default function UpdateProduct() {
@@ -25,56 +27,50 @@ export default function UpdateProduct() {
 	const successRef = useRef<HTMLParagraphElement>(null);
 	const failedRef = useRef<HTMLParagraphElement>(null);
 	const [categories, setCategories] = useState<Category[]>([]);
-	const params = useParams<{ newsId: string }>();
-	const productId = params.newsId;
+	const [selectedFile, setSelectedFile] = useState<string | null>(null);
+	const params = useParams<{ productId: string }>();
+	const productId = params.productId;
 	const router = useRouter();
 	const [productData, setProductData] = useState<ProductData>({
 		title: '',
 		description: '',
 		price: 0,
 		imageUrl: [],
-		categories: '',
+		category: '',
 	});
 
 	useEffect(() => {
-		const fetchProductData = async () => {
+		const fetchProduct = async () => {
 			try {
-				const response = await fetch(
-					`${process.env.NEXT_PUBLIC_API_URL}/api/singleProduct?_id=${productId}`
-				);
-				const result = await response.json();
-				const fetchedProductData = result?.data ?? result?.product ?? result;
-
-				setProductData({
-					title: fetchedProductData?.title ?? '',
-					description: fetchedProductData?.description ?? '',
-					price: fetchedProductData?.price ?? 0,
-					imageUrl: fetchedProductData?.imageUrl ?? [],
-					categories:
-						fetchedProductData?.categories ?? fetchedProductData?.category ?? '',
-				});
-			} catch (error) {
-				if (failedRef.current) {
-					failedRef.current.textContent = 'Error fetching data';
+				const result = await fetchProductAction(productId);
+				if (result) {
+					setProductData({
+						title: result.title ?? '',
+						description: result.description ?? '',
+						price: result.price ?? 0,
+						imageUrl: result.imageUrl ?? [],
+						category: result.category ?? '',
+					});
+				} else {
+					if (failedRef.current) failedRef.current.textContent = 'Product not found';
 				}
+			} catch (error) {
+				if (failedRef.current) failedRef.current.textContent = 'Error fetching product';
 			}
 		};
-
-		if (productId) {
-			fetchProductData();
-		}
+		if (productId) fetchProduct();
 	}, [productId]);
 
 	useEffect(() => {
-		const fetchCategoryData = async () => {
+		const fetchCategories = async () => {
 			try {
-				const fetchedCategoryData = await fetchAllCategoryAction();
-				setCategories(fetchedCategoryData);
+				const data = await fetchAllCategoryAction();
+				if (data) setCategories(data);
 			} catch (error) {
 				console.log(error);
 			}
 		};
-		fetchCategoryData();
+		fetchCategories();
 	}, []);
 
 	return (
@@ -85,36 +81,16 @@ export default function UpdateProduct() {
 					if (successRef.current) successRef.current.textContent = '';
 					if (failedRef.current) failedRef.current.textContent = '';
 
-					const payload = {
-						title: formData.get('title')?.toString() ?? '',
-						description: formData.get('description')?.toString() ?? '',
-						price: Number(formData.get('price') ?? 0),
-						imageUrl: productData.imageUrl,
-						categories: formData.get('categories')?.toString() ?? '',
-						category: formData.get('categories')?.toString() ?? '',
-					};
+					formData.append('productId', productId);
 
-					const response = await fetch(
-						`${process.env.NEXT_PUBLIC_API_URL}/api/updateProduct?_id=${productId}`,
-						{
-							method: 'PUT',
-							headers: {
-								'Content-Type': 'application/json',
-							},
-							body: JSON.stringify(payload),
-						}
-					);
-					const data = await response.json();
-
-					if (response.ok && data?.success !== false) {
+					const data = await updateProductAction(formData);
+					if (data?.success) {
 						formRef.current?.reset();
+						setSelectedFile(null);
 						if (successRef.current) successRef.current.textContent = 'Updated!';
 						router.replace('/admin-controls');
 					} else {
-						if (failedRef.current) {
-							failedRef.current.textContent =
-								data?.message ?? data?.error ?? 'Update failed';
-						}
+						if (failedRef.current) failedRef.current.textContent = data?.error ?? '';
 					}
 				}}
 				className='w-[90%] sm:w-145 shadow-xl p-8 rounded-md flex flex-col gap-3 bg-base-100'>
@@ -129,9 +105,7 @@ export default function UpdateProduct() {
 					requiredAttr={true}
 					classAttr={'w-full'}
 					value={productData.title}
-					onChange={(e) =>
-						setProductData({ ...productData, title: e.target.value })
-					}
+					onChange={(e) => setProductData({ ...productData, title: e.target.value })}
 				/>
 				<Textarea
 					nameAttr={'description'}
@@ -151,49 +125,49 @@ export default function UpdateProduct() {
 					classAttr={'w-full'}
 					value={productData.price}
 					onChange={(e) =>
-						setProductData({
-							...productData,
-							price: Number(e.target.value),
-						})
-					}
-				/>
-				<Textarea
-					nameAttr={'imageUrl'}
-					placeholderAttr={'Image URLs'}
-					classAttr={'w-full resize-none'}
-					value={productData.imageUrl.join('\n')}
-					onChange={(e) =>
-						setProductData({
-							...productData,
-							imageUrl: e.target.value
-								.split(/\r?\n|,/)
-								.map((url) => url.trim())
-								.filter(Boolean),
-						})
+						setProductData({ ...productData, price: Number(e.target.value) })
 					}
 				/>
 
 				<p>Select Category:</p>
-				<div className='flex w-full gap-4'>
+				<div className='flex w-full gap-4 flex-wrap'>
 					{categories?.map((item) => (
 						<div
 							key={item?._id}
 							className='flex items-center justify-center gap-2'>
 							<input
 								type='radio'
-								checked={productData.categories === item?._id}
+								checked={productData.category === item?._id}
 								className='radio radio-primary'
 								name='categories'
 								value={item?._id}
 								id={item?._id}
 								onChange={() =>
-									setProductData({ ...productData, categories: item._id })
+									setProductData({ ...productData, category: item._id })
 								}
 							/>
 							<span>{item?.name}</span>
 						</div>
 					))}
 				</div>
+
+				{productData.imageUrl.length > 0 && (
+					<div>
+						<p className='text-sm mb-1'>Current images:</p>
+						<div className='flex gap-2 flex-wrap'>
+							{productData.imageUrl.map((url, i) => (
+								<img key={i} src={url} alt='' className='w-24 h-24 object-cover rounded' />
+							))}
+						</div>
+					</div>
+				)}
+
+				<FileInput
+					nameAttr={'imageUrl'}
+					setSelectedFile={setSelectedFile}
+					selectedFile={selectedFile}
+					requiredAttr={false}
+				/>
 
 				<div className='self-center mt-4'>
 					<SubmitButton />
