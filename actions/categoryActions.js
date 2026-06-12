@@ -2,24 +2,24 @@
 
 import fileUploader from '@/lib/fileUploader';
 import { connectMongoDB } from '@/lib/mongodb';
-import Category from '@/models/categoriesModel';
+import Category from '@/model/category';
 import Joi from 'joi';
 
-const joiCategoryCreateSchema = Joi.object({
+const joCategoryCreateSchema = Joi.object({
 	name: Joi.string().required(),
 	description: Joi.string().required(),
 	thumbnailURL: Joi.string().required(),
 });
 
-const joiCategoryUpdateSchema = Joi.object({
+const joCategoryUpdateSchema = Joi.object({
 	name: Joi.string().required(),
 	description: Joi.string().required(),
-	thumbnailURL: Joi.string().allow('').optional(),
+	thumbnailURL: Joi.string().required(),
 });
 
 export const fetchAllCategoryAction = async () => {
 	try {
-		await connectMongoDB();
+		await ConnectToDatabase();
 		const result = await Category.find();
 		const categories = JSON.parse(JSON.stringify(result));
 		return categories;
@@ -30,7 +30,7 @@ export const fetchAllCategoryAction = async () => {
 
 export const fetchCategoryAction = async (_id) => {
 	try {
-		await connectMongoDB();
+		await ConnectToDatabase();
 		const result = await Category.findOne({ _id });
 		const dataObj = JSON.parse(JSON.stringify(result));
 		return dataObj;
@@ -44,6 +44,7 @@ export const createCategoryAction = async (formData) => {
 		const name = formData.get('name')?.toString();
 		const description = formData.get('description')?.toString();
 		const thumbnailImage = formData.get('thumbnailImage');
+	
 
 		if (
 			!thumbnailImage ||
@@ -54,7 +55,7 @@ export const createCategoryAction = async (formData) => {
 		}
 		const thumbnailURL = await fileUploader(thumbnailImage, 'images');
 
-		const { error, value } = joiCategoryCreateSchema.validate({
+		const { error, value } = joCategoryCreateSchema.validate({
 			name,
 			description,
 			thumbnailURL,
@@ -95,7 +96,7 @@ export const updateCategoryAction = async (formData) => {
 			thumbnailURL = await fileUploader(thumbnailImage, 'images');
 		}
 
-		const { error, value } = joiCategoryUpdateSchema.validate({
+		const { error, value } = joCategoryUpdateSchema.validate({
 			name,
 			description,
 			thumbnailURL,
@@ -104,7 +105,7 @@ export const updateCategoryAction = async (formData) => {
 		if (error) {
 			throw new Error(error);
 		}
-		await connectMongoDB();
+		await ConnectToDatabase();
 
 		const existingCategory = await Category.findOne({ _id });
 
@@ -131,7 +132,7 @@ export const updateCategoryAction = async (formData) => {
 
 export const deleteCategoryAction = async (_id) => {
 	try {
-		await connectMongoDB();
+		await ConnectToDatabase();
 		const result = await Category.findByIdAndDelete(_id);
 		if (result) {
 			return { success: true };

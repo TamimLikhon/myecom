@@ -2,20 +2,22 @@
 
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
-import NewsCard from '@/components/NewsCard';
+import ProductCard from '@/components/ProductsCard';
 import ScrollMsg from '@/components/ScrollMsg';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-interface NewsItem {
+interface ProductItem {
 	_id: string;
 	title: string;
-	shortDescription?: string;
-	thumbnailURL?: string;
+	Description: string;
+	price: number;
+	category: string;
+	imageURL: string[];
 }
 
-export default function AllNews() {
-	const [newses, setNewses] = useState<NewsItem[]>([]);
+export default function AllProducts() {
+	const [products, setProducts] = useState<ProductItem[]>([]);
 	const [page, setPage] = useState(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState('');
@@ -27,7 +29,7 @@ export default function AllNews() {
 			setLoading(true);
 
 			try {
-				const response = await fetch(`/api/allNews?page=${page}`);
+				const response = await fetch(`/api/allProducts?page=${page}`);
 
 				if (!response.ok) {
 					throw new Error(`Http error! Status: ${response.status}`);
@@ -35,16 +37,16 @@ export default function AllNews() {
 
 				const dataArr = await response.json();
 
-				if (!dataArr.newses) {
+				if (!dataArr.products) {
 					setError('Data not received');
 					return;
 				}
 
-				if (dataArr.newses.length < 1) {
+				if (dataArr.products.length < 1) {
 					setEnd(true);
 				}
 
-				setNewses((prev) => [...prev, ...dataArr.newses]);
+				setProducts((prev) => [...prev, ...dataArr.products]);
 			} catch (error) {
 				setError(error instanceof Error ? error.message : 'Something went wrong');
 			} finally {
@@ -78,22 +80,22 @@ export default function AllNews() {
 				<div className='flex justify-between flex-wrap'>
 					<button
 						className='bg-primary h-12 w-28 rounded-md'
-						onClick={() => router.push('/admin-controls/news/add-new')}>
+						onClick={() => router.push('/admin-controls/posts/add-new')}>
 						Add
 					</button>
 				</div>
 			</div>
 			<div className='flex px-6 py-2 gap-5 flex-wrap w-full justify-center md:justify-stretch'>
-				{!newses ? (
-					<MsgShower msg={'No News Available'} />
+				{!products ? (
+					<MsgShower msg={'No Products Available'} />
 				) : (
-					newses.map((item) => {
-						return <NewsCard key={item?._id} news={item} />;
+					products.map((item) => {
+						return <ProductCard key={item?._id} products={item} />;
 					})
 				)}
 				{loading && <Loader />}
 				{error && <ScrollMsg msg={error} />}
-				{end && <ScrollMsg msg={'No further News!'} />}
+				{end && <ScrollMsg msg={'No further Products!'} />}
 			</div>
 		</div>
 	);

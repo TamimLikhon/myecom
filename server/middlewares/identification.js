@@ -1,6 +1,6 @@
-const jwt = require('jsonwebtoken');
+import { verify } from 'jsonwebtoken';
 
-exports.identifier = (req, res, next) => {
+export function identifier(req, res, next) {
 	let token;
 	if (req.headers.client === 'not-browser') {
 		token = req.headers.authorization;
@@ -14,7 +14,7 @@ exports.identifier = (req, res, next) => {
 
 	try {
 		const userToken = token.split(' ')[1];
-		const jwtVerified = jwt.verify(userToken, process.env.TOKEN_SECRET);
+		const jwtVerified = verify(userToken, process.env.TOKEN_SECRET);
 		if (jwtVerified) {
 			req.user = jwtVerified;
 			next();
@@ -24,4 +24,4 @@ exports.identifier = (req, res, next) => {
 	} catch (error) {
 		console.log(error);
 	}
-};
+}

@@ -22,8 +22,8 @@ export default async function AdminControls() {
 					<Link href={'/admin-controls/categories'}>
 						<MenuItem Icon={MdCategory} Title={'Categories'} />
 					</Link>
-					<Link href={'/admin-controls/news'}>
-						<MenuItem Icon={MdNewspaper} Title={'News'} />
+					<Link href={'/admin-controls/posts'}>
+						<MenuItem Icon={MdNewspaper} Title={'Posts'} />
 					</Link>
 				</div>
 			</div>

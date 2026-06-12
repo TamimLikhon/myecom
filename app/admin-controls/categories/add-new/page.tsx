@@ -55,9 +55,10 @@ export default function CreateCategory() {
 				/>
 
 				<FileInput
-					nameAttr={'thumbnailImage'}
+					nameAttr={'imageUrl'}
 					setSelectedFile={setSelectedFile}
 					selectedFile={selectedFile}
+					requiredAttr={true}
 				/>
 				<div className='self-center mt-4'>
 					<SubmitButton />

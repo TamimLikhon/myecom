@@ -47,6 +47,30 @@ export const authOptions = {
 					if (res.ok) {
 						user.mongoId = data.data._id;
 						user.role = data.data.role;
+
+						try {
+							const expressRes = await fetch(
+								`${process.env.NEXT_PUBLIC_API_URL}/api/auth/google`,
+								{
+									method: 'POST',
+									headers: { 'Content-Type': 'application/json' },
+									body: JSON.stringify({
+										name,
+										email,
+										image,
+										mongoId: data.data._id,
+										role: data.data.role,
+									}),
+								}
+							);
+							const expressData = await expressRes.json();
+							if (expressData?.token) {
+								user.expressToken = expressData.token;
+							}
+						} catch (e) {
+							console.error('Express auth sync failed:', e.message);
+						}
+
 						return user;
 					}
 				} catch (error) {
@@ -59,6 +83,7 @@ export const authOptions = {
 			if (user) {
 				token.mongoId = user.mongoId;
 				token.role = user.role;
+				token.expressToken = user.expressToken;
 			}
 			return token;
 		},
@@ -66,6 +91,7 @@ export const authOptions = {
 			if (session?.user) {
 				session.user.mongoId = token.mongoId;
 				session.user.role = token.role;
+				session.user.expressToken = token.expressToken;
 			}
 			return session;
 		},

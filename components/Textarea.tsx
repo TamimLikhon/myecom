@@ -17,10 +17,10 @@ interface Props
 export default function Textarea({
 	labelAttr,
 	nameAttr,
-	classAttr = '',
-	placeholderAttr = '',
-	requiredAttr = false,
-	errorAttr = '',
+	classAttr,
+	placeholderAttr,
+	requiredAttr,
+	errorAttr,
 	...props
 }: Props) {
 	return (

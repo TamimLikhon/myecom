@@ -5,9 +5,9 @@ import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
 
 interface Props {
 	nameAttr: string;
-	requiredAttr?: boolean;
-	selectedFile: string | null;
-	setSelectedFile: Dispatch<SetStateAction<string | null>>;
+	requiredAttr: boolean;
+	selectedFile: any;
+	setSelectedFile: any;
 }
 
 export default function FileInput({

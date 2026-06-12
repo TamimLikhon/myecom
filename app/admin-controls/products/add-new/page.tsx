@@ -1,17 +1,13 @@
 'use client';
 
 import { fetchAllCategoryAction } from '@/actions/categoryActions';
-import {
-	fetchNewsAction,
-	updateNewsAction,
-} from '@/actions/newsActions';
+import { addNewsAction } from '@/actions/newsActions';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
 import TipTap from '@/components/TipTap';
 import { useSession } from 'next-auth/react';
-import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 interface Category {
@@ -19,50 +15,14 @@ interface Category {
 	name: string;
 }
 
-interface NewsFormData {
-	title: string;
-	shortDescription: string;
-	categories: string[];
-}
-
-export default function UpdateNews() {
+export default function AddNews() {
 	const formRef = useRef<HTMLFormElement>(null);
 	const successRef = useRef<HTMLParagraphElement>(null);
 	const failedRef = useRef<HTMLParagraphElement>(null);
 	const [selectedFile, setSelectedFile] = useState<string | null>(null);
 	const [categories, setCategories] = useState<Category[]>([]);
 	const [content, setContent] = useState('');
-	const [description, setDescription] = useState('');
 	const { status, data: session } = useSession();
-	const params = useParams<{ newsId: string }>();
-	const newsId = params.newsId;
-	const router = useRouter();
-	const [newsData, setNewsData] = useState<NewsFormData>({
-		title: '',
-		shortDescription: '',
-		categories: [],
-	});
-
-	useEffect(() => {
-		const fetchNewsData = async () => {
-			try {
-				const fetchedNewsData = await fetchNewsAction(newsId);
-				setNewsData({
-					title: fetchedNewsData?.title ?? '',
-					shortDescription: fetchedNewsData?.shortDescription ?? '',
-					categories: fetchedNewsData?.categories ?? [],
-				});
-				setContent(fetchedNewsData?.description ?? '');
-				setDescription(fetchedNewsData?.description ?? '');
-			} catch (error) {
-				console.log(error);
-			}
-		};
-
-		if (newsId) {
-			fetchNewsData();
-		}
-	}, [newsId]);
 
 	useEffect(() => {
 		const fetchCategoryData = async () => {
@@ -84,43 +44,42 @@ export default function UpdateNews() {
 					if (successRef.current) successRef.current.textContent = '';
 					if (failedRef.current) failedRef.current.textContent = '';
 
-					formData.append('newsId', newsId);
 					formData.append('description', content);
 					formData.append('author', session?.user?.mongoId ?? '');
 
-					const data = await updateNewsAction(formData);
+					const data = await addNewsAction(formData);
 					if (data?.success) {
 						formRef.current?.reset();
 						setSelectedFile(null);
-						if (successRef.current) successRef.current.textContent = 'Updated!';
-						router.push('/admin-controls');
+						if (successRef.current) successRef.current.textContent = 'Created!';
 					} else {
 						if (failedRef.current) failedRef.current.textContent = data?.error ?? '';
 					}
 				}}
 				className='w-[90%] sm:w-145 shadow-xl p-8 rounded-md flex flex-col gap-3 bg-base-100'>
 				<h2 className='text-white font-bold text-2xl mb-4 self-center'>
-					Update News
+					Create Product
 				</h2>
 
 				<Input
 					typeAttr={'text'}
 					nameAttr={'title'}
-					placeholderAttr={'Enter the news title'}
+					placeholderAttr={'Enter the Product title'}
 					requiredAttr={true}
 					classAttr={'w-full'}
-					value={newsData.title}
-					onChange={(e) => setNewsData({ ...newsData, title: e.target.value })}
 				/>
 				<Textarea
 					nameAttr={'shortDescription'}
 					placeholderAttr={'Short Description'}
 					requiredAttr={true}
 					classAttr={'w-full resize-none'}
-					value={newsData.shortDescription}
-					onChange={(e) =>
-						setNewsData({ ...newsData, shortDescription: e.target.value })
-					}
+				/>
+				<Input
+					typeAttr={'number'}
+					nameAttr={'price'}
+					placeholderAttr={'Enter the Product price'}
+					requiredAttr={true}
+					classAttr={'w-full'}
 				/>
 
 				<p>Select Category:</p>
@@ -131,21 +90,10 @@ export default function UpdateNews() {
 							className='flex items-center justify-center gap-2'>
 							<input
 								type='checkbox'
-								checked={newsData?.categories?.some((category) => {
-									return category === item?._id;
-								})}
 								className='checkbox checkbox-primary'
 								name='categories'
 								value={item?._id}
-								id={item?._id}
-								onChange={(e) => {
-									const newCategories = e.target.checked
-										? [...newsData.categories, item._id]
-										: newsData.categories.filter(
-												(category) => category !== item._id
-										  );
-									setNewsData({ ...newsData, categories: newCategories });
-								}}
+								id='category'
 							/>
 							<span>{item?.name}</span>
 						</div>
@@ -160,7 +108,6 @@ export default function UpdateNews() {
 				<TipTap
 					content={content}
 					onChange={(newContent) => setContent(newContent)}
-					description={description}
 				/>
 
 				<div className='self-center mt-4'>

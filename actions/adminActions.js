@@ -1,7 +1,7 @@
 'use server';
 
-import { connectMongoDB } from '@/lib/mongodb';
-import User from '@/models/usersModel';
+import { connectToDatabase } from '@/lib/mongodb';
+import User from '@/model/user';
 import Joi from 'joi';
 
 const joiAdminSchema = Joi.object({
@@ -11,7 +11,7 @@ const joiAdminSchema = Joi.object({
 
 export const fetchAdminAction = async () => {
 	try {
-		await connectMongoDB();
+		await connectToDatabase();
 
 		const result = await User.find({ role: 'admin' }).select('name email role');
 
@@ -36,7 +36,7 @@ export async function createAdminAction(formData) {
 			throw new Error(error);
 		}
 
-		await connectMongoDB();
+		await connectToDatabase();
 
 		const existingUser = await User.findOne({ email });
 		if (!existingUser) {
@@ -55,7 +55,7 @@ export async function createAdminAction(formData) {
 
 export const deleteAdminAction = async (email) => {
 	try {
-		await connectMongoDB();
+		await connectToDatabase();
 		const existingUser = await User.findOne({ email });
 		if (!existingUser) {
 			throw new Error('User does not exist!');

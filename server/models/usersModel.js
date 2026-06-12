@@ -1,40 +1,40 @@
-const mongoose = require('mongoose');
+import { Schema, model } from 'mongoose';
 
-const userSchema = mongoose.Schema(
+const userSchema = Schema(
 	{
+		name: {
+			type: String,
+			required: true,
+		},
 		email: {
 			type: String,
-			required: [true, 'Email is required!'],
-			trim: true,
-			unique: [true, 'Email must be unique!'],
-			minLength: [5, 'Email must have 5 characters!'],
-			lowercase: true,
+			required: true,
+			unique: true,
 		},
-		password: {
+		imageUrl: {
 			type: String,
-			required: [true, 'Password must be provided!'],
-			trim: true,
-			select: false,
 		},
-		verified: {
+		role: {
+			type: String,
+			enum: ['user', 'moderator', 'admin'],
+			default: 'user',
+		},
+		location: {
+			type: String,
+		},
+		phone: {
+			type: String,
+		},
+		address: {
+			type: String,
+		},
+		region: {
+			type: String,
+		},
+
+		profileCompleted: {
 			type: Boolean,
 			default: false,
-		},
-		verificationCode: {
-			type: String,
-			select: false,
-		},
-		verificationCodeValidation: {
-			type: Number,
-			select: false,
-		},
-		forgotPasswordCode: {
-			type: String,
-			select: false,
-		},
-		forgotPasswordCodeValidation: {
-			type: Number,
-			select: false,
 		},
 	},
 	{
@@ -42,4 +42,4 @@ const userSchema = mongoose.Schema(
 	}
 );
 
-module.exports = mongoose.model('User', userSchema);
+export default model('User', userSchema);

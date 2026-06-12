@@ -132,11 +132,10 @@ export default function Navbar() {
 								className='cursor-pointer hover:bg-base-100 h-10 flex items-center p-3 rounded-md'>
 								<span
 									className={`w-full text-lg flex items-center ${
-										pathname === '/news/recent-news' && 'text-primary'
+										pathname === '/products/trending' && 'text-primary'
 									}`}
-									onClick={() => router.push('/news/recent-news')}>
-									<FaBook className='mr-2' />
-									Recent News
+									onClick={() => router.push('/products/trending')}>
+									Trending
 								</span>
 							</label>
 						</p>
@@ -160,11 +159,11 @@ export default function Navbar() {
 								className='cursor-pointer hover:bg-base-100 h-10 flex items-center p-3 rounded-md'>
 								<span
 									className={`w-full text-lg flex items-center ${
-										pathname === '/news/most-viewed' && 'text-primary'
+										pathname === '/products/offers' && 'text-primary'
 									}`}
-									onClick={() => router.push('/news/most-viewed')}>
+									onClick={() => router.push('/products/offers')}>
 									<FaEye className='mr-2' />
-									Most Viewed
+									Offers
 								</span>
 							</label>
 						</p>
@@ -174,9 +173,9 @@ export default function Navbar() {
 								className='cursor-pointer hover:bg-base-100 h-10 flex items-center p-3 rounded-md'>
 								<span
 									className={`w-full text-lg flex items-center ${
-										pathname === '/news/trending' && 'text-primary'
+										pathname === '/products/trending' && 'text-primary'
 									}`}
-									onClick={() => router.push('/news/trending')}>
+									onClick={() => router.push('/products/trending')}>
 									<FaChartLine className='mr-2' />
 									Trending
 								</span>

@@ -1,11 +1,11 @@
 'use server';
 
 import fileUploader from '@/lib/fileUploader';
-import { connectMongoDB } from '@/lib/mongodb';
-import News from '@/models/NewsModel';
+import {ConnectToDatabase} from '@/lib/mongodb';
+import Product from '@/model/product';
 import Joi from 'joi';
 
-const joiNewsCreateSchema = Joi.object({
+const joiProductCreateSchema = Joi.object({
 	title: Joi.string().required(),
 	shortDescription: Joi.string().required(),
 	categories: Joi.array().items(Joi.string().min(1).required()),
@@ -14,7 +14,7 @@ const joiNewsCreateSchema = Joi.object({
 	thumbnailURL: Joi.string().required(),
 });
 
-const joiNewsUpdateSchema = Joi.object({
+const joiProductUpdateSchema = Joi.object({
 	title: Joi.string().required(),
 	shortDescription: Joi.string().required(),
 	categories: Joi.array().items(Joi.string().min(1).required()),
@@ -32,11 +32,11 @@ const createSlug = (title) => {
 		.replace(/-+/g, '-');
 };
 
-export const fetchNewsAction = async (_id) => {
+export const fetchProductAction = async (_id) => {
 	try {
-		await connectMongoDB();
+		await ConnectToDatabase();
 
-		const result = await News.findOne({ _id });
+		const result = await Product.findOne({ _id });
 		const dataObj = JSON.parse(JSON.stringify(result));
 		return dataObj;
 	} catch (error) {
@@ -44,39 +44,37 @@ export const fetchNewsAction = async (_id) => {
 	}
 };
 
-export const addNewsAction = async (formData) => {
+export const addProductAction = async (formData) => {
 	try {
 		const title = formData.get('title')?.toString();
-		const shortDescription = formData.get('shortDescription')?.toString();
-		const description = formData.get('description')?.toString();
-		const author = formData.get('author')?.toString();
-		const thumbnailImage = formData.get('thumbnailImage');
+		const Description = formData.get('Description')?.toString();
+		const imageUrl = formData.get('imageUrl')?.toString();
+		const price = formData.get('price')?.toString();
 		const categories = formData.getAll('categories');
 
 		if (
-			!thumbnailImage ||
-			(thumbnailImage.type !== 'image/jpeg' &&
-				thumbnailImage.type !== 'image/png')
+			!imageUrl ||
+			(imageUrl.type !== 'image/jpeg' &&
+				imageUrl.type !== 'image/png')
 		) {
 			throw new Error('Image is required!');
 		}
 
-		const thumbnailURL = await fileUploader(thumbnailImage, 'images');
+		const thumbnailURL = await fileUploader(imageUrl, 'images');
 
-		const { error, value } = joiNewsCreateSchema.validate({
+		const { error, value } = joiProductCreateSchema.validate({
 			title,
-			shortDescription,
-			description,
-			author,
-			categories,
+			Description,
 			thumbnailURL,
+			price,
+			categories,
 		});
 
 		if (error) {
 			throw new Error(error);
 		}
 
-		await connectMongoDB();
+		await ConnectToDatabase();
 
 		let slug = createSlug(title);
 
@@ -91,9 +89,8 @@ export const addNewsAction = async (formData) => {
 		const result = await News.create({
 			title,
 			slug,
-			shortDescription,
-			description,
-			author,
+			Description,
+			price,
 			categories,
 			thumbnailURL,
 		});
@@ -106,32 +103,30 @@ export const addNewsAction = async (formData) => {
 	}
 };
 
-export const updateNewsAction = async (formData) => {
+export const updateProductAction = async (formData) => {
 	try {
-		const newsId = formData.get('newsId')?.toString();
+		const productId = formData.get('productId')?.toString();
 		const title = formData.get('title')?.toString();
-		const shortDescription = formData.get('shortDescription')?.toString();
 		const description = formData.get('description')?.toString();
-		const author = formData.get('author')?.toString();
-		const thumbnailImage = formData.get('thumbnailImage');
+		const imageUrl = formData.get('imageUrl');
 		const categories = formData.getAll('categories');
+		const price = formData.get('price')?.toString();
 
 		let thumbnailURL;
 
 		if (
-			thumbnailImage &&
-			thumbnailImage.size > 0 &&
-			(thumbnailImage.type === 'image/jpeg' ||
-				thumbnailImage.type === 'image/png')
+			imageUrl &&
+			imageUrl.size > 0 &&
+			(imageUrl.type === 'image/jpeg' ||
+				imageUrl.type === 'image/png')
 		) {
-			thumbnailURL = await fileUploader(thumbnailImage, 'images');
+			thumbnailURL = await fileUploader(imageUrl, 'images');
 		}
 
-		const { error, value } = joiNewsUpdateSchema.validate({
+		const { error, value } = joiProductUpdateSchema.validate({
 			title,
-			shortDescription,
 			description,
-			author,
+			price,
 			categories,
 			thumbnailURL,
 		});
@@ -140,23 +135,22 @@ export const updateNewsAction = async (formData) => {
 			throw new Error(error);
 		}
 
-		await connectMongoDB();
+		await ConnectToDatabase();
 
-		const existingNews = await News.findById(newsId);
-		if (!existingNews) {
-			throw new Error('News not found');
+		const existingProduct = await Product.findById(productId);
+		if (!existingProduct) {
+			throw new Error('Product not found');
 		}
 
-		existingNews.title = title;
-		existingNews.shortDescription = shortDescription;
-		existingNews.description = description;
-		existingNews.author = author;
-		existingNews.categories = categories;
-		if (thumbnailImage.size > 0) {
-			existingNews.thumbnailURL = thumbnailURL;
+		existingProduct.title = title;
+		existingProduct.description = description;
+		existingProduct.price = price;
+		existingProduct.categories = categories;
+		if (imageUrl.size > 0) {
+			existingProduct.thumbnailURL = thumbnailURL;
 		}
 
-		const result = await existingNews.save();
+		const result = await existingProduct.save();
 		if (result) {
 			return { success: true };
 		}
@@ -165,10 +159,10 @@ export const updateNewsAction = async (formData) => {
 	}
 };
 
-export const deleteNewsAction = async (_id) => {
+export const deleteProductsAction = async (_id) => {
 	try {
-		await connectMongoDB();
-		const result = await News.findByIdAndDelete(_id);
+		await ConnectToDatabase();
+		const result = await Product.findByIdAndDelete(_id);
 		if (result) {
 			return { success: true };
 		}

@@ -16,19 +16,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Pulse Times',
-  description: 'News that creates some impact',
+  title: 'Ecomore | Everyday Products, Better Finds',
+  description: 'Shop curated products, trending deals, and everyday essentials at Ecomore.',
   metadataBase: new URL(process.env.NEXTAUTH_URL ?? 'http://localhost:3000'),
   openGraph: {
-    title: 'Pulse Times',
-    description: 'News that creates some impact',
-    url: 'https://pulsetimes.com',
-    siteName: 'Pulse Times',
+    title: 'Ecomore',
+    description: 'Curated products, fresh arrivals, and smart deals for everyday shopping.',
+    url: process.env.NEXTAUTH_URL ?? 'http://localhost:3000',
+    siteName: 'Ecomore',
     images: [
       {
-        url: 'https://res.cloudinary.com/dccbdekei/image/upload/v1729067177/statics/jmz61s1kg03jsukz5zl2.jpg',
+        url: '/home.jpg',
         width: 1920,
         height: 1080,
+        alt: 'Ecomore storefront products',
       },
     ],
     locale: 'en_US',
@@ -42,9 +43,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <NextAuthProvider>
-          <div className='max-w-full mx-auto text-white'>
+          <div className='mx-auto max-w-full bg-[#f6f7f4] text-slate-950'>
             <Navbar />
-            <div className='min-h-screen h-full w-full bg-linear-to-t from-[#12243c] to-[#0f1721]'>
+            <div className='min-h-screen h-full w-full'>
               {children}
             </div>
           </div>

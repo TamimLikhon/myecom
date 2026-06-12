@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
+import { Schema, model } from 'mongoose';
 
-const postSchema = mongoose.Schema(
+const postSchema = Schema(
 	{
 		title: {
 			type: String,
@@ -13,12 +13,27 @@ const postSchema = mongoose.Schema(
 			trim: true,
 		},
 		userId: {
-			type: mongoose.Schema.Types.ObjectId,
+			type: Schema.Types.ObjectId,
 			ref: 'User',
 			required: true,
+		},
+		category: {
+			type: String,
+			required: [true, 'category is required!'],
+			trim: true,
+		},
+		price: {
+			type: number,
+			required: [true, 'price is required!'],
+			trim: true,
+		},
+		imageUrl: {
+			type: Array,
+			required: [true, 'ImageUrl is required!'],
+			trim: true,
 		},
 	},
 	{ timestamps: true }
 );
 
-module.exports = mongoose.model('Post', postSchema);
+export default model('Post', postSchema);

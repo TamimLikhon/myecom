@@ -4,8 +4,8 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
 
-const authRouter = require('../../Understanding-Authentication-Express/routers/authRouter');
-const postsRouter = require('../../Understanding-Authentication-Express/routers/postsRouter');
+const authRouter = require('./routers/authRouter');
+const postsRouter = require('./routers/postsRouter');
 
 const app = express();
 app.use(cors());
@@ -15,7 +15,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 mongoose
-	.connect(process.env.MONGO_URI)
+	.connect(process.env.MONGODB_URI)
 	.then(() => {
 		console.log('Database connected');
 	})
