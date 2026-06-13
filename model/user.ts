@@ -3,7 +3,7 @@ import mongoose, { Schema, model, models } from "mongoose";
 interface IUser {
   name: string;
   email: string;
-  role: 'user' | 'moderator' | 'admin';
+  role: 'user' | 'moderator' | 'admin' | 'superadmin';
   imageUrl: string;
   location: string;
   phone: number;
@@ -29,7 +29,7 @@ const userSchema = new Schema<IUser>(
 		},
 		role: {
 			type: String,
-			enum: ['user', 'moderator', 'admin'],
+			enum: ['user', 'moderator', 'admin', 'superadmin'],
 			default: 'user',
 		},
 		location: {

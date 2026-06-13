@@ -9,12 +9,12 @@ import { RiAdminFill } from 'react-icons/ri';
 export default async function AdminControls() {
 	const session = await getServerSession(authOptions);
 
-	if (session?.user?.role === 'admin') {
+	if (session?.user?.role === 'admin' || session?.user?.role === 'superadmin') {
 		return (
 			<div className='mx-auto ml-8'>
 				<h2 className='py-4 font-bold text-2xl text-white'>Controls</h2>
 				<div className='py-4 flex flex-wrap justify-evenly last:justify-stretch'>
-					{session?.user?.role === 'superAdmin' && (
+					{session?.user?.role === 'superadmin' && (
 						<Link href={'/admin-controls/admin-create-delete'}>
 							<MenuItem Icon={RiAdminFill} Title={'Manage Admins'} />
 						</Link>

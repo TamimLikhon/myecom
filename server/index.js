@@ -7,6 +7,9 @@ import { connect } from 'mongoose';
 import authRouter from './routers/authRouter';
 import productsRouter from './routers/productsRouter';
 import categoryRouter from './routers/categoryRouter';
+import inventoryRouter from './routers/inventoryRouter';
+import salesRouter from './routers/salesRouter';
+import revenueRouter from './routers/revenueRouter';
 
 const app = express();
 app.use(cors());
@@ -28,6 +31,7 @@ app.use('/api/products', productsRouter);
 app.use('/api/categories', categoryRouter);
 app.use('/api/inventory', inventoryRouter);
 app.use('/api/sales', salesRouter);
+app.use('/api/revenue', revenueRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });

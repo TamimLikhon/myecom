@@ -1,39 +1,33 @@
-I like to create feature which will help our site admin and moderator in sales and invetory management
+Now I like to work on the superadmin controls
 
-1. For admin:
+I updated /model/user.ts with superadmin and /server/models/userModel.js with superadmin field on user type
 
-admin will update inventory: 
+on /server/controllers/revenueController.js I created this will be our main functionlity logic for : 
 
-so we created inventory model where product name their price quantity and who updated it will be saved
+//total sales in last 30 days
 
-/action folder created a new file name
+//total sales in last 7 days
 
-inventoryActions.js - where admin can update product quanity, fetch all products
+//total sales in last 24 hours
 
-on frontend /admin-controls/inventory/page.tsx here they will see the ui of total products and quantity and price 
+//total inventory
 
-now the /server: which is our backend
+//total revenue in last 30 days
 
-/controller/inventoryController.js this is our api functianolity and you have to write it.
+//total revenue in last 7 days
 
-/routers/inventoryRouter.js is our route you also have to write it.
+//total revenue in last 24 hours
 
-2. For moderator
+we'll calculcate it stargit form our db collection sales and for inventory we have inventory collection
 
-moderator will update inventory:
+on /server/routers/revenueRouter.js is our route
 
-so we created sales model where buyer deatils, productid from inentory,quantity,price,checkout by which moderator will be stored in differnt document on our collection
+for frontend
 
-/action folder created a new file name
+I created new route 
 
-salesActions.js - where moderator can checkout product, fetch all products
+I created /action/superadminAction.js for superadmin
 
-on frontend /moderator-controls/sales-ledger/page.tsx here they will see the ui of checkout by selecting the particular product they can search by name then select->then quantity, price, buyer deatils
+/superadmin-controlls/page.tsx - this route will have all the feature in a interactive admin dashboard format
 
-and a new document stored on our collection
-
-now the /server: which is our backend
-
-/controller/salesController.js this is our api functianolity and you have to write it.
-
-/routers/inventoryRouter.js is our route you also have to write it.
+I added new file name /lib/checksuperAdmin.js to check is this superadmin or not

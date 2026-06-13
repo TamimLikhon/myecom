@@ -17,9 +17,15 @@ export async function middleware(req: NextRequest) {
 		}
 	}
 
+	if (path.startsWith('/superadmin-controls')) {
+		if (token?.role !== 'superadmin') {
+			return NextResponse.redirect(new URL('/', req.url));
+		}
+	}
+
 	return NextResponse.next();
 }
 
 export const config = {
-	matcher: ['/admin-controls/:path*', '/moderator-controls/:path*'],
+	matcher: ['/admin-controls/:path*', '/moderator-controls/:path*', '/superadmin-controls/:path*'],
 };
