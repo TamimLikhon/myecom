@@ -1,5 +1,5 @@
 import { connectMongoDB } from '@/lib/mongodb';
-import User from '@/models/usersModel';
+import User from '@/model/user';
 import { NextResponse } from 'next/server';
 
 export async function POST(request) {

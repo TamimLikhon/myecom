@@ -9,13 +9,17 @@ const inventorySchema = Schema(
 		imageUrl: {
 			type: String,
 		},
+		price: {
+			type: Number,
+			required: true,
+		},
 		quantity: {
 			type: Number,
 			required: true,
 		},
         updatedBy: {
             type: Schema.Types.ObjectId,
-            ref: 'admin',
+            ref: 'User',
         }
 	},
 	{

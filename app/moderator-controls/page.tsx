@@ -3,8 +3,7 @@ import { authOptions } from '../api/auth/[...nextauth]/route';
 import MsgShower from '@/components/MsgShower';
 import Link from 'next/link';
 import MenuItem from '@/components/MenuItem';
-import { MdCategory, MdCheckCircleOutline, MdDisabledVisible, MdNewspaper, MdSignalCellularNoSim } from 'react-icons/md';
-import { RiAdminFill } from 'react-icons/ri';
+import { MdCheckCircleOutline, MdSignalCellularNoSim } from 'react-icons/md';
 
 export default async function ModeratorControls() {
     const session = await getServerSession(authOptions);

@@ -25,7 +25,7 @@ const salesSchema = Schema(
         },
         checkoutby: {
             type: Schema.Types.ObjectId,
-            ref: 'moderator',
+            ref: 'User',
         }
 	},
 	{

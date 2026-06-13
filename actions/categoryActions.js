@@ -1,7 +1,8 @@
 'use server';
 
 import { uploadToR2 } from '@/lib/cloudflareUploader';
-import { connectToDatabase, verifyAdmin } from '@/lib/mongodb';
+import { connectToDatabase } from '@/lib/mongodb';
+import { verifyAdmin } from '@/lib/checkAdmin';
 import Category from '@/model/category';
 import Joi from 'joi';
 

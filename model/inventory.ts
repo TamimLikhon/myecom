@@ -3,6 +3,7 @@ import { Schema, model, models } from "mongoose";
 interface IInventory {
   productName: string;
   imageUrl: string;
+  price: number;
   quantity: number;
   updatedBy: Schema.Types.ObjectId;
 }
@@ -17,13 +18,17 @@ const inventorySchema = new Schema<IInventory>(
 		imageUrl: {
 			type: String,
 		},
+		price: {
+			type: Number,
+			required: true,
+		},
 		quantity: {
 			type: Number,
 			required: true,
 		},
         updatedBy: {
             type: Schema.Types.ObjectId,
-            ref: 'admin',
+            ref: 'User',
         }
 	},
 	{   
@@ -33,4 +38,4 @@ const inventorySchema = new Schema<IInventory>(
 
 const Inventory = models.Inventory || model<IInventory>("Inventory", inventorySchema);
 
-export default Inventory; 
+export default Inventory;

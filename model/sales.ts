@@ -35,7 +35,7 @@ const salesSchema = new Schema<ISales>(
         },
         checkoutby: {
             type: Schema.Types.ObjectId,
-            ref: 'moderator',
+            ref: 'User',
         }
 	},
 	{   

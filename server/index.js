@@ -26,6 +26,8 @@ connect(process.env.MONGODB_URI)
 app.use('/api/auth', authRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/categories', categoryRouter);
+app.use('/api/inventory', inventoryRouter);
+app.use('/api/sales', salesRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });
