@@ -22,7 +22,7 @@ const salesSchema = new Schema<ISales>(
 		},
         productId: {
             type: Schema.Types.ObjectId,
-            ref: 'Inventory',
+            ref: 'Product',
             required: true,
         },
 		quantity: {
@@ -36,6 +36,8 @@ const salesSchema = new Schema<ISales>(
         checkoutby: {
             type: Schema.Types.ObjectId,
             ref: 'User',
+            required: true
+
         }
 	},
 	{   

@@ -1,4 +1,5 @@
 import CartComponent from '@/components/CartComponent';
+import CompareComponent from '@/components/CompareComponent';
 import Image from 'next/image';
 
 interface Product {
@@ -77,8 +78,9 @@ export default async function ProductPage({
 							{product.description}
 						</p>
 
-						<div className='pt-4 border-t border-slate-200'>
+						<div className='pt-4 border-t border-slate-200 flex flex-wrap items-center gap-4'>
 							<CartComponent productId={product._id} />
+							<CompareComponent productId={product._id} />
 						</div>
 					</div>
 				</div>

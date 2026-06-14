@@ -11,6 +11,7 @@ import inventoryRouter from './routers/inventoryRouter';
 import salesRouter from './routers/salesRouter';
 import revenueRouter from './routers/revenueRouter';
 import cartRouter from './routers/cartRouter';
+import compareRouter from './routers/compareRouter';
 
 const app = express();
 app.use(cors());
@@ -34,6 +35,7 @@ app.use('/api/inventory', inventoryRouter);
 app.use('/api/sales', salesRouter);
 app.use('/api/revenue', revenueRouter);
 app.use('/api/cart', cartRouter);
+app.use('/api/compare', compareRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });

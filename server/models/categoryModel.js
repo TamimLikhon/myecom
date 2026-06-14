@@ -4,17 +4,17 @@ const categorySchema = Schema(
 	{
 		name: {
 			type: String,
-			required: [true, 'name is required!'],
+			required: true,
 			trim: true,
 		},
 		description: {
 			type: String,
-			required: [true, 'description is required!'],
+			required: true,
 			trim: true,
 		},
 		imageUrl: {
 			type: String,
-			required: [true, 'imageUrl is required!'],
+			required: true,
 			trim: true,
 		},
 	},

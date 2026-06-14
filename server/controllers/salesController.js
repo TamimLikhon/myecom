@@ -4,11 +4,10 @@ import { object, string, number } from 'joi';
 
 const saleCreateSchema = object({
 	buyerName: string().min(2).max(100).required(),
-	buyernumber: number().required(),
+	buyernumber: string().required(),
 	productId: string().required(),
 	quantity: number().min(1).required(),
 	price: number().min(0).required(),
-	checkoutby: string().required(),
 });
 
 async function getAllSales(req, res) {
@@ -41,9 +40,9 @@ async function singleSale(req, res) {
 }
 
 async function createSale(req, res) {
-	const { buyerName, buyernumber, productId, quantity, price, checkoutby } = req.body;
+	const { buyerName, buyernumber, productId, quantity, price } = req.body;
 	try {
-		const { error } = saleCreateSchema.validate({ buyerName, buyernumber, productId, quantity, price, checkoutby });
+		const { error } = saleCreateSchema.validate({ buyerName, buyernumber, productId, quantity, price });
 		if (error) {
 			return res.status(400).json({ success: false, message: error.details[0].message });
 		}
@@ -59,7 +58,7 @@ async function createSale(req, res) {
 
 		await findByIdAndUpdate(productId, { $inc: { quantity: -quantity } });
 
-		const result = await create({ buyerName, buyernumber, productId, quantity, price, checkoutby });
+		const result = await create({ buyerName, buyernumber, productId, quantity, price, checkoutby: req.user.userId });
 		res.status(201).json({ success: true, message: 'Sale created', data: result });
 	} catch (error) {
 		console.log(error);

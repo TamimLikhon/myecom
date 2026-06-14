@@ -4,46 +4,40 @@ interface IProduct {
   title: string;
   description: string;
   price: number;
-  category: string;
   imageUrl: string[];
-  userId: mongoose.Types.ObjectId;
+  category: Schema.Types.ObjectId;
 }
 
 const productSchema = new Schema<IProduct>(
   {
     title: {
       type: String,
-      required: [true, 'title is required!'],
+      required: true,
       trim: true,
     },
     description: {
       type: String,
-      required: [true, 'description is required!'],
+      required: true,
       trim: true,
     },
     price: {
       type: Number,
-      required: [true, 'price is required!'],
+      required: true,
     },
     category: {
-      type: String,
-      required: [true, 'category is required!'],
-      trim: true,
+      type: Schema.Types.ObjectId,
+      ref: 'Category',
+      required: true,
     },
     imageUrl: {
       type: [String],
-      required: [true, 'ImageUrl is required!'],
-      trim: true,
-    },
-    userId: {
-      type: Schema.Types.ObjectId,
-      ref: 'User',
       required: true,
-    },
+      trim: true,
+    }
   },
   { timestamps: true }
 );
 
-const Product = models?.Product || model<IProduct>("Product", productSchema);
+const Product = models.Product || model<IProduct>("Product", productSchema);
 
 export default Product;

@@ -4,31 +4,26 @@ const productSchema = Schema(
 	{
 		title: {
 			type: String,
-			required: [true, 'title is required!'],
+			required: true,
 			trim: true,
 		},
 		description: {
 			type: String,
-			required: [true, 'description is required!'],
-			trim: true,
-		},
-		userId: {
-			type: Schema.Types.ObjectId,
-			ref: 'User',
 			required: true,
-		},
-		category: {
-			type: String,
-			required: [true, 'category is required!'],
 			trim: true,
+		},
+	 category: {
+			type: Schema.Types.ObjectId,
+			ref: 'Category',
+			required: true,
 		},
 		price: {
 			type: Number,
-			required: [true, 'price is required!'],
+			required: true,
 		},
 		imageUrl: {
 			type: [String],
-			required: [true, 'ImageUrl is required!'],
+			required: true,
 		},
 	},
 	{ timestamps: true }

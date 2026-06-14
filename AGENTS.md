@@ -54,15 +54,18 @@ papp/
 │   │   └── delete/[categoryId]/  # Delete category → deleteCategoryAction, superAdmin only
 │   └── admin-create-delete/   # Manage admin users — createAdminAction (role: admin/superAdmin), deleteAdminAction
 ├── products/                  # Public product browsing
-│   ├── [slug]/page.tsx       # Single product — currently returns null (placeholder)
+│   ├── [slug]/page.tsx       # Single product detail — image, title, price, description, CartComponent + CompareComponent
 │   ├── offers/page.tsx       # Offers page — currently returns null (placeholder)
 │   └── trending/page.tsx     # Trending page — currently returns null (placeholder)
+├── compare/                   # Product comparison (up to 4 products side-by-side)
+│   ├── page.tsx              # Compare grid — fetches GET /api/compare, renders product cards with Remove button
+│   └── [slug]/page.tsx       # Auto-adds product from URL slug then shows compare grid
 ├── categorized/page.tsx       # Products grouped by category, fetches /api/categorizedProducts
 ├── profile/page.tsx           # User profile with Cart/Orders tabs + signout
 ├── privacy/                   # Privacy policy (placeholder route)
 └── terms-of-service/         # Terms (placeholder route)
 
-**components/ (22 files):**
+**components/ (24 files):**
 
 | Component           | Purpose                                                                      |
 | ------------------- | ---------------------------------------------------------------------------- |
@@ -71,6 +74,8 @@ papp/
 | ProductsCard.tsx    | Card for Express-sourced products (imageUrl[0], title, Edit/Delete)          |
 | RecentProducts.tsx  | Grid of ProductCard items (used on home page)                                |
 | CategoryCard.tsx    | Category display card                                                        |
+| CompareComponent.tsx| "Add to Compare" / "Remove from Compare" toggle button, enforces max 4 products |
+| CartComponent.tsx   | "Add to Cart" button with quantity input, calls POST /api/cart/add           |
 | TipTap.tsx          | Rich text editor (TipTap + StarterKit + Underline)                           |
 | Toolbar.tsx         | TipTap formatting toolbar                                                    |
 | Input.tsx           | Reusable input with label                                                    |
@@ -114,18 +119,35 @@ papp/
 
 ```
 server/
-├── index.js                  # Express app — helmet, cors, cookie-parser, mongoose connection, mounts authRouter + postsRouter
+├── index.js                  # Express app — helmet, cors, cookie-parser, mongoose connection, mounts all routers
 ├── routers/
 │   ├── authRouter.js         # /api/auth/signup, signin, signout, send-verification-code, verify-verification-code, change-password, send-forgot-password-code, verify-forgot-password-code
-│   └── postsRouter.js        # /api/posts/all-posts, single-post, create-post, update-post, delete-post (create/update/delete protected by identifier middleware)
+│   ├── productsRouter.js     # /api/products/all-products, /:id (GET), create-product (POST), update-product/:id (PUT), delete-product/:id (DELETE)
+│   ├── categoryRouter.js     # /api/categories — CRUD for product categories
+│   ├── cartRouter.js         # /api/cart/add (POST), / (GET), /:id (PUT), /:id (DELETE) — user shopping cart
+│   ├── compareRouter.js      # /api/compare/add (POST), / (GET), /:productId (DELETE) — product comparison (max 4)
+│   ├── inventoryRouter.js    # /api/inventory — product inventory tracking
+│   ├── salesRouter.js        # /api/sales — sales data
+│   └── revenueRouter.js      # /api/revenue — revenue analytics
 ├── controllers/
 │   ├── authController.js     # signup (hash password, create user), signin (verify password, sign JWT, set cookie), signout (clear cookie)
-│   └── productsController.js # singleProduct, createProduct, updatePost (owner check), deleteProduct (owner check). Uses Joi validation via middlewares/validator.js
+│   ├── productsController.js # getAllProducts, singleProduct, createProduct, updateProduct, deleteProduct. Uses Joi validation
+│   ├── categoryController.js # Category CRUD handlers
+│   ├── cartController.js     # addToCart, getCart, updateCartItem, removeCartItem — mirrors compare pattern
+│   ├── compareController.js  # addToCompare (validates product, enforces max 4, no duplicates), getCompare (populated), removeFromCompare
+│   ├── inventoryController.js
+│   ├── revenueController.js
+│   └── salesController.js
 ├── middlewares/
 │   ├── identification.js     # JWT verification — reads Bearer token from header or cookie, attaches req.user
 │   └── validator.js          # Joi schemas: createPostSchema (title, description, userId, category, imageUrl, price)
 └── models/
-    ├── postsModel.js         # Post schema: title, description, userId (ref User), category, price, imageUrl (Array), timestamps
+    ├── productsModel.js      # Product schema: title, description, category (ref Category), price, imageUrl (Array), timestamps
+    ├── cartModel.js          # Cart schema: userId (ref User), productId (ref Product), quantity, timestamps
+    ├── compareModel.js       # Compare schema: userId (ref User), productIds (Array ref Product), timestamps
+    ├── categoryModel.js      # Category schema: name, description, imageUrl
+    ├── inventoryModel.js     # Inventory tracking
+    ├── salesModel.js         # Sales records
     └── usersModel.js         # User schema: name, email (unique), imageUrl, role (user/moderator/admin), location, phone, address, region, profileCompleted, timestamps
 ```
 
@@ -151,7 +173,7 @@ server/
 
 The app has two parallel product data flows:
 
-1. **Express API products** (`server/models/postsModel.js` — "Post" schema with title, description, price, imageUrl array, category, userId)
+1. **Express API products** (`server/models/productsModel.js` — "Product" schema with title, description, price, imageUrl array, category, userId)
 2. **Server Action  products** (imported from `@/models/ProductsModel` in actions, uses Cloudflare R2 for file uploads, TipTap editor)
 
 The admin panel's "Add Product" page uses Server Actions (addProductssAction), but the product listing and single-product update use the Express API. These may be pointing to different MongoDB collections.
@@ -185,7 +207,7 @@ JWT_SECRET                    # Another JWT secret
 
 - **`lib/mongodb.ts` is MISSING** — imported by all server actions but file does not exist. This needs to be created.
 - `fileUploader.ts` — upload logic fully commented out, needs implementation.
-- `app/products/[slug]/`, `app/products/offers/`, `app/products/trending/` — all return `null` (placeholders).
+- `app/products/offers/`, `app/products/trending/` — still return `null` (placeholders).
 - Two separate auth systems (NextAuth + Express JWT) are not integrated.
 - Dual product data flows (Server Actions vs Express API) likely write to different collections.
 - Navbar branding says "PulseTimes" but metadata says "Ecomore".

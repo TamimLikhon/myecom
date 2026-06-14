@@ -7,7 +7,7 @@ const salesSchema = Schema(
 			required: true,
 		},
 		buyernumber: {
-			type: Number,
+			type: String,
 			required: true,
 		},
         productId: {
@@ -26,6 +26,7 @@ const salesSchema = Schema(
         checkoutby: {
             type: Schema.Types.ObjectId,
             ref: 'User',
+            required: true,
         }
 	},
 	{

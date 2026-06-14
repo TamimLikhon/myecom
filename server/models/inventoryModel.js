@@ -2,6 +2,16 @@ import { Schema, model } from 'mongoose';
 
 const inventorySchema = Schema(
 	{
+		productId: {
+			type: Schema.Types.ObjectId,
+			ref: 'Product',
+			required: true,
+		},
+		categoryId: {
+			type: Schema.Types.ObjectId,
+			ref: 'Category',
+			required: true,
+		},
 		productName: {
 			type: String,
 			required: true,
@@ -20,6 +30,7 @@ const inventorySchema = Schema(
         updatedBy: {
             type: Schema.Types.ObjectId,
             ref: 'User',
+            required: true,
         }
 	},
 	{

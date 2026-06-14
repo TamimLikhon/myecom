@@ -2,6 +2,8 @@ import { find, findById, create, findByIdAndDelete } from '../models/inventoryMo
 import { object, string, number } from 'joi';
 
 const inventoryCreateSchema = object({
+	productId: string().required(),
+	categoryId: string().required(),
 	productName: string().min(2).max(100).required(),
 	imageUrl: string().allow('').optional(),
 	price: number().min(0).required(),
@@ -40,14 +42,14 @@ async function singleInventory(req, res) {
 }
 
 async function createInventory(req, res) {
-	const { productName, imageUrl, price, quantity } = req.body;
+	const { productId, categoryId, productName, imageUrl, price, quantity } = req.body;
 	try {
-		const { error } = inventoryCreateSchema.validate({ productName, imageUrl, price, quantity });
+		const { error } = inventoryCreateSchema.validate({ productId, categoryId, productName, imageUrl, price, quantity });
 		if (error) {
 			return res.status(400).json({ success: false, message: error.details[0].message });
 		}
 
-		const result = await create({ productName, imageUrl, price, quantity });
+		const result = await create({ productId, categoryId, productName, imageUrl, price, quantity, updatedBy: req.user.userId });
 		res.status(201).json({ success: true, message: 'created', data: result });
 	} catch (error) {
 		console.log(error);
@@ -56,7 +58,7 @@ async function createInventory(req, res) {
 }
 
 async function updateInventory(req, res) {
-	const { productName, imageUrl, price, quantity, updatedBy } = req.body;
+	const { productName, imageUrl, price, quantity } = req.body;
 	try {
 		const { error } = inventoryUpdateSchema.validate({ productName, imageUrl, price, quantity });
 		if (error) {
@@ -73,7 +75,7 @@ async function updateInventory(req, res) {
 		if (imageUrl) existingItem.imageUrl = imageUrl;
 		existingItem.price = price;
 		existingItem.quantity = quantity;
-		if (updatedBy) existingItem.updatedBy = updatedBy;
+		existingItem.updatedBy = req.user.userId;
 
 		const result = await existingItem.save();
 		res.status(200).json({ success: true, message: 'updated', data: result });
