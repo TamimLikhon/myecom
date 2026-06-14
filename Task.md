@@ -1,33 +1,15 @@
-Now I like to work on the superadmin controls
+Now I like to work on add to cart 
 
-I updated /model/user.ts with superadmin and /server/models/userModel.js with superadmin field on user type
+so on the frotnend I crreated model name model/cart.ts
 
-on /server/controllers/revenueController.js I created this will be our main functionlity logic for : 
+I added new page add-to-cart/page.tsx where our Ui will be shown
 
-//total sales in last 30 days
+I added components/CartComponent.tsx which will be imported on /product page with every product /product/[slug] 
 
-//total sales in last 7 days
+on the server i added server/models/cartModel.js
 
-//total sales in last 24 hours
+which will store each user add to cart product as a single document on the collectionon
 
-//total inventory
+on the server/controller/cartController.js I created - which is the main funciontality logic of our cart
 
-//total revenue in last 30 days
-
-//total revenue in last 7 days
-
-//total revenue in last 24 hours
-
-we'll calculcate it stargit form our db collection sales and for inventory we have inventory collection
-
-on /server/routers/revenueRouter.js is our route
-
-for frontend
-
-I created new route 
-
-I created /action/superadminAction.js for superadmin
-
-/superadmin-controlls/page.tsx - this route will have all the feature in a interactive admin dashboard format
-
-I added new file name /lib/checksuperAdmin.js to check is this superadmin or not
+on the server/route/cartRouter.js is the api route of our route

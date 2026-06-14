@@ -1,4 +1,4 @@
-const { Schema, model } = require('mongoose');
+import { Schema, model } from 'mongoose';
 
 const productSchema = Schema(
 	{
@@ -34,4 +34,4 @@ const productSchema = Schema(
 	{ timestamps: true }
 );
 
-module.exports = model('Post', productSchema);
+export default model('Product', productSchema);

@@ -1,4 +1,4 @@
-import mongoose, { Schema, model, models } from "mongoose";
+import { Schema, model, models } from "mongoose";
 
 interface IUser {
   name: string;
@@ -10,7 +10,6 @@ interface IUser {
   address: string;
   region: string;
   profileCompleted: boolean;
-  _id: mongoose.Types.ObjectId;
 }
 
 const userSchema = new Schema<IUser>(
