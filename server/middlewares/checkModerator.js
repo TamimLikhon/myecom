@@ -1,8 +1,6 @@
-function requireModerator(req, res, next) {
+export function requireModerator(req, res, next) {
 	if (req.user.role !== 'moderator') {
 		return res.status(403).json({ success: false, message: 'Moderator access required' });
 	}
 	next();
 }
-
-export default { requireModerator };

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { getAllCategories, singleCategory, createCategory, updateCategory, deleteCategory } from '../controllers/categoryController';
-import { identifier } from '../middlewares/identification';
-import { requireAdmin } from '../middlewares/checkadmin';
+import { getAllCategories, singleCategory, createCategory, updateCategory, deleteCategory } from '../controllers/categoryController.js';
+import { identifier } from '../middlewares/identification.js';
+import { requireAdmin } from '../middlewares/checkadmin.js';
 const router = Router();
 
 router.get('/all-categories', getAllCategories);

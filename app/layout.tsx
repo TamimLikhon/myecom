@@ -6,12 +6,12 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 const geistSans = Geist({
-  variable: '--font-geist-sans',
+  variable: '--font-open-sans',
   subsets: ['latin'],
 });
 
 const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+  variable: '--font-open-mono',
   subsets: ['latin'],
 });
 
@@ -43,11 +43,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <NextAuthProvider>
-          <div className='mx-auto max-w-full bg-[#f6f7f4] text-slate-950'>
-            <Navbar />
-            <div className='min-h-screen h-full w-full'>
-              {children}
-            </div>
+          <Navbar />
+          <div className='min-h-screen h-full w-full'>
+            {children}
           </div>
         </NextAuthProvider>
       </body>

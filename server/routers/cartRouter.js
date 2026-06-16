@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { addToCart, getCart, updateCartItem, removeCartItem } from '../controllers/cartController';
-import { identifier } from '../middlewares/identification';
+import { addToCart, getCart, updateCartItem, removeCartItem } from '../controllers/cartController.js';
+import { identifier } from '../middlewares/identification.js';
 const router = Router();
 
 router.post('/add', identifier, addToCart);

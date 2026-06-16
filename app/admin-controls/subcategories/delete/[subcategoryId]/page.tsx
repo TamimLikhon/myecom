@@ -1,14 +1,14 @@
 'use client';
 
-import { deleteProductsAction } from '@/actions/productsAction';
+import { deleteSubcategoryAction } from '@/actions/subcategoryActions';
 import DeleteConfirmer from '@/components/DeleteConfirmer';
 import Loader from '@/components/Loader';
 import { useSession } from 'next-auth/react';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export default function DeleteCategory() {
-	const params = useParams<{ productId: string }>();
+export default function DeleteSubcategory() {
+	const params = useParams<{ subcategoryId: string }>();
 	const { status, data: session } = useSession();
 	const router = useRouter();
 	const [loading, setLoading] = useState(true);
@@ -29,8 +29,8 @@ export default function DeleteCategory() {
 	}
 	return (
 		<DeleteConfirmer
-			ModelType={'Product'}
-			deleteAction={() => deleteProductsAction(params.productId)}
+			ModelType={'Subcategory'}
+			deleteAction={() => deleteSubcategoryAction(params.subcategoryId)}
 		/>
 	);
 }

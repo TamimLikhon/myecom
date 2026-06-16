@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { addToCompare, getCompare, removeFromCompare } from '../controllers/compareController';
-import { identifier } from '../middlewares/identification';
+import { addToCompare, getCompare, removeFromCompare } from '../controllers/compareController.js';
+import { identifier } from '../middlewares/identification.js';
 const router = Router();
 
 router.post('/add', identifier, addToCompare);

@@ -1,20 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 
 interface Product {
 	_id: string;
+	productName: string;
 	title: string;
 	price: number;
-	imageUrl: string[];
+	imageUrl: string | string[];
 	description: string;
 	category: { _id: string; name: string };
 }
 
 export default function ComparePage() {
+	const { data: session } = useSession();
 	const [products, setProducts] = useState<Product[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
@@ -26,7 +29,7 @@ export default function ComparePage() {
 		try {
 			const res = await fetch(
 				`${process.env.NEXT_PUBLIC_API_URL}/api/compare`,
-				{ credentials: 'include' }
+				{ headers: { 'x-user-id': (session?.user as any)?.mongoId || '' } }
 			);
 
 			if (!res.ok) {
@@ -54,7 +57,10 @@ export default function ComparePage() {
 		try {
 			const res = await fetch(
 				`${process.env.NEXT_PUBLIC_API_URL}/api/compare/${productId}`,
-				{ method: 'DELETE', credentials: 'include' }
+				{
+					method: 'DELETE',
+					headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
+				}
 			);
 
 			if (res.ok) {
@@ -91,10 +97,10 @@ export default function ComparePage() {
 								key={product._id}
 								className='card bg-slate-800 shadow-xl rounded-lg overflow-hidden'>
 								<figure>
-									{product.imageUrl?.[0] ? (
+									{(Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl) ? (
 										<Image
-											src={product.imageUrl[0]}
-											alt={product.title}
+											src={Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl}
+											alt={product.productName || product.title}
 											width={400}
 											height={300}
 											className='object-cover h-48 w-full'
@@ -108,7 +114,7 @@ export default function ComparePage() {
 
 								<div className='card-body bg-slate-900 text-gray-100 p-5'>
 									<h2 className='card-title text-lg font-bold'>
-										{product.title}
+										{product.productName || product.title}
 									</h2>
 
 									<p className='text-xl font-bold text-emerald-400'>

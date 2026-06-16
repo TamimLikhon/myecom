@@ -1,12 +1,12 @@
-import Compare from '../models/compareModel';
-import Product from '../models/productsModel';
+import Compare from '../models/compareModel.js';
+import Inventory from '../models/inventoryModel.js';
 
-async function addToCompare(req, res) {
+export async function addToCompare(req, res) {
 	const { productId } = req.body;
 	const { userId } = req.user;
 
 	try {
-		const product = await Product.findOne({ _id: productId });
+		const product = await Inventory.findOne({ _id: productId });
 		if (!product) {
 			return res.status(404).json({ success: false, message: 'Product not found' });
 		}
@@ -38,7 +38,7 @@ async function addToCompare(req, res) {
 
 		const populated = await Compare.findOne({ _id: compareDoc._id }).populate({
 			path: 'productIds',
-			select: 'title price imageUrl description category',
+			select: 'productName price imageUrl description category slug',
 		});
 
 		res.status(200).json({
@@ -52,13 +52,13 @@ async function addToCompare(req, res) {
 	}
 }
 
-async function getCompare(req, res) {
+export async function getCompare(req, res) {
 	const { userId } = req.user;
 
 	try {
 		const compareDoc = await Compare.findOne({ userId }).populate({
 			path: 'productIds',
-			select: 'title price imageUrl description category',
+			select: 'productName price imageUrl description category slug',
 		});
 
 		res.status(200).json({
@@ -71,7 +71,7 @@ async function getCompare(req, res) {
 	}
 }
 
-async function removeFromCompare(req, res) {
+export async function removeFromCompare(req, res) {
 	const { productId } = req.params;
 	const { userId } = req.user;
 
@@ -90,7 +90,7 @@ async function removeFromCompare(req, res) {
 
 		const populated = await Compare.findOne({ _id: compareDoc._id }).populate({
 			path: 'productIds',
-			select: 'title price imageUrl description category',
+			select: 'productName price imageUrl description category slug',
 		});
 
 		res.status(200).json({
@@ -103,5 +103,3 @@ async function removeFromCompare(req, res) {
 		res.status(500).json({ success: false, message: 'Server error' });
 	}
 }
-
-export default { addToCompare, getCompare, removeFromCompare };

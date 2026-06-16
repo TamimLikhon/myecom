@@ -1,4 +1,4 @@
-import { verify } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 
 export function identifier(req, res, next) {
 	let token;
@@ -9,12 +9,17 @@ export function identifier(req, res, next) {
 	}
 
 	if (!token) {
+		const nextAuthUserId = req.headers['x-user-id'];
+		if (nextAuthUserId) {
+			req.user = { userId: nextAuthUserId };
+			return next();
+		}
 		return res.status(403).json({ success: false, message: 'Unauthorized' });
 	}
 
 	try {
 		const userToken = token.split(' ')[1];
-		const jwtVerified = verify(userToken, process.env.TOKEN_SECRET);
+		const jwtVerified = jwt.verify(userToken, process.env.TOKEN_SECRET);
 		if (jwtVerified) {
 			req.user = jwtVerified;
 			next();

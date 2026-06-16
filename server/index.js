@@ -1,17 +1,28 @@
+import 'dotenv/config';
 import express, { json, urlencoded } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { connect } from 'mongoose';
 
-import authRouter from './routers/authRouter';
-import productsRouter from './routers/productsRouter';
-import categoryRouter from './routers/categoryRouter';
-import inventoryRouter from './routers/inventoryRouter';
-import salesRouter from './routers/salesRouter';
-import revenueRouter from './routers/revenueRouter';
-import cartRouter from './routers/cartRouter';
-import compareRouter from './routers/compareRouter';
+import './models/usersModel.js';
+import './models/productsModel.js';
+import './models/categoryModel.js';
+import './models/cartModel.js';
+import './models/compareModel.js';
+import './models/inventoryModel.js';
+import './models/salesModel.js';
+import './models/subcategoryModel.js';
+
+import authRouter from './routers/authRouter.js';
+import productsRouter from './routers/productsRouter.js';
+import categoryRouter from './routers/categoryRouter.js';
+import inventoryRouter from './routers/inventoryRouter.js';
+import salesRouter from './routers/salesRouter.js';
+import revenueRouter from './routers/revenueRouter.js';
+import cartRouter from './routers/cartRouter.js';
+import compareRouter from './routers/compareRouter.js';
+import subcategoryRouter from './routers/subcategoryRouter.js';
 
 const app = express();
 app.use(cors());
@@ -36,6 +47,7 @@ app.use('/api/sales', salesRouter);
 app.use('/api/revenue', revenueRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/compare', compareRouter);
+app.use('/api/subcategories', subcategoryRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });

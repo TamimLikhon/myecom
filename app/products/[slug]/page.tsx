@@ -4,25 +4,30 @@ import Image from 'next/image';
 
 interface Product {
 	_id: string;
+	slug: string;
+	productName: string;
 	title: string;
 	description: string;
+	shortDescription: string;
 	price: number;
-	category: string;
-	imageUrl: string[];
+	category: { _id: string; name: string };
+	imageUrl: string | string[];
 }
 
-const fetchProduct = async (id: string): Promise<Product | null> => {
-	try {
-		const res = await fetch(
-			`${process.env.NEXT_PUBLIC_API_URL}/api/products/${id}`,
-			{ next: { revalidate: 3600 } }
-		);
-		if (!res.ok) return null;
-		const data = await res.json();
-		return data.data;
-	} catch {
-		return null;
-	}
+const fetchProduct = async (slug: string): Promise<Product | null> => {
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/inventory/${slug}`,
+      { next: { revalidate: 3600 } }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      return data.data;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 };
 
 export default async function ProductPage({
@@ -41,16 +46,21 @@ export default async function ProductPage({
 		);
 	}
 
+	const name = product.productName || product.title;
+	const description = product.description || product.shortDescription || '';
+	const imageSrc = Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl;
+
 	return (
-		<main className='min-h-screen bg-[#f6f7f4] py-12'>
+		<main className='min-h-screen py-12'>
 			<div className='mx-auto max-w-5xl px-5 sm:px-8'>
 				<div className='grid grid-cols-1 gap-10 md:grid-cols-2'>
 					<div className='relative aspect-square overflow-hidden rounded-lg bg-slate-200'>
-						{product.imageUrl?.[0] ? (
+						{imageSrc ? (
 							<Image
-								src={product.imageUrl[0]}
-								alt={product.title}
+								src={imageSrc}
+								alt={name}
 								fill
+								sizes='(max-width: 768px) 100vw, 50vw'
 								className='object-cover'
 							/>
 						) : (
@@ -62,23 +72,25 @@ export default async function ProductPage({
 
 					<div className='flex flex-col gap-6'>
 						<div>
-							<p className='text-sm font-semibold uppercase tracking-wider text-emerald-700'>
-								{product.category}
-							</p>
-							<h1 className='mt-2 text-3xl font-bold text-slate-950'>
-								{product.title}
+							{product.category?.name && (
+								<p className='text-sm font-semibold uppercase tracking-wider text-emerald-400'>
+									{product.category.name}
+								</p>
+							)}
+							<h1 className='mt-2 text-3xl font-bold'>
+								{name}
 							</h1>
 						</div>
 
-						<p className='text-2xl font-bold text-slate-950'>
+						<p className='text-2xl font-bold'>
 							${product.price}
 						</p>
 
-						<p className='leading-relaxed text-slate-600'>
-							{product.description}
-						</p>
+						<p className='leading-relaxed text-white/70'
+							dangerouslySetInnerHTML={{ __html: description }}
+						/>
 
-						<div className='pt-4 border-t border-slate-200 flex flex-wrap items-center gap-4'>
+						<div className='pt-4 border-t border-white/10 flex flex-wrap items-center gap-4'>
 							<CartComponent productId={product._id} />
 							<CompareComponent productId={product._id} />
 						</div>

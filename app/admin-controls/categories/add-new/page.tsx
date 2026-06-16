@@ -51,7 +51,6 @@ export default function CreateCategory() {
 						placeholderAttr='Description'
 						requiredAttr={true}
 						errorAttr=''
-						value='string'
 				/>
 
 				<FileInput

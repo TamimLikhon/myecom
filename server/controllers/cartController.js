@@ -1,12 +1,12 @@
-import Cart from '../models/cartModel';
-import Product from '../models/productsModel';
+import Cart from '../models/cartModel.js';
+import Inventory from '../models/inventoryModel.js';
 
-async function addToCart(req, res) {
+export async function addToCart(req, res) {
 	const { productId, quantity } = req.body;
 	const { userId } = req.user;
 
 	try {
-		const product = await Product.findOne({ _id: productId });
+		const product = await Inventory.findOne({ _id: productId });
 		if (!product) {
 			return res.status(404).json({ success: false, message: 'Product not found' });
 		}
@@ -22,7 +22,7 @@ async function addToCart(req, res) {
 
 		const populatedItem = await Cart.findOne({ _id: cartItem._id }).populate({
 			path: 'productId',
-			select: 'title price imageUrl',
+			select: 'productName price imageUrl slug',
 		});
 
 		res.status(200).json({ success: true, message: 'Added to cart', data: populatedItem });
@@ -32,13 +32,13 @@ async function addToCart(req, res) {
 	}
 }
 
-async function getCart(req, res) {
+export async function getCart(req, res) {
 	const { userId } = req.user;
 
 	try {
 		const cartItems = await Cart.find({ userId }).populate({
 			path: 'productId',
-			select: 'title price imageUrl',
+			select: 'productName price imageUrl slug',
 		});
 
 		res.status(200).json({ success: true, data: cartItems });
@@ -48,7 +48,7 @@ async function getCart(req, res) {
 	}
 }
 
-async function updateCartItem(req, res) {
+export async function updateCartItem(req, res) {
 	const { id } = req.params;
 	const { quantity } = req.body;
 	const { userId } = req.user;
@@ -69,7 +69,7 @@ async function updateCartItem(req, res) {
 	}
 }
 
-async function removeCartItem(req, res) {
+export async function removeCartItem(req, res) {
 	const { id } = req.params;
 	const { userId } = req.user;
 
@@ -85,5 +85,3 @@ async function removeCartItem(req, res) {
 		res.status(500).json({ success: false, message: 'Server error' });
 	}
 }
-
-export default { addToCart, getCart, updateCartItem, removeCartItem };

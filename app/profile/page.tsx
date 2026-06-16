@@ -33,7 +33,7 @@ export default function Profile() {
 					<button
 						className='self-end text-center rounded-md w-20 h-10 bg-primary text-white'
 						onClick={() => signOut()}>
-						Singout
+						LogOut
 					</button>
 					<Image
 						src={session?.user?.image}

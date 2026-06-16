@@ -1,13 +1,11 @@
 'use client';
 
+import { createSubcategoryAction } from '@/actions/subcategoryActions';
 import { fetchAllCategoryAction } from '@/actions/categoryActions';
-import { addProductAction } from '@/actions/productsAction';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
-import TipTap from '@/components/TipTap';
-import { useSession } from 'next-auth/react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Category {
@@ -15,39 +13,26 @@ interface Category {
 	name: string;
 }
 
-export default function AddNews() {
+export default function CreateSubcategory() {
 	const formRef = useRef<HTMLFormElement>(null);
 	const successRef = useRef<HTMLParagraphElement>(null);
 	const failedRef = useRef<HTMLParagraphElement>(null);
 	const [selectedFile, setSelectedFile] = useState<string | null>(null);
 	const [categories, setCategories] = useState<Category[]>([]);
-	const [content, setContent] = useState('');
-	const { status, data: session } = useSession();
 
 	useEffect(() => {
-		const fetchCategoryData = async () => {
-			try {
-				const fetchedCategoryData = await fetchAllCategoryAction();
-				setCategories(fetchedCategoryData);
-			} catch (error) {
-				console.log(error);
-			}
-		};
-		fetchCategoryData();
+		fetchAllCategoryAction().then(setCategories).catch(console.error);
 	}, []);
 
 	return (
-		<div className='grid place-items-center min-h-screen py-24'>
+		<div className='grid place-items-center min-h-screen'>
 			<form
 				ref={formRef}
 				action={async (formData) => {
 					if (successRef.current) successRef.current.textContent = '';
 					if (failedRef.current) failedRef.current.textContent = '';
 
-					formData.append('description', content);
-					formData.append('author', session?.user?.mongoId ?? '');
-
-					const data = await addProductAction(formData);
+					const data = await createSubcategoryAction(formData);
 					if (data?.success) {
 						formRef.current?.reset();
 						setSelectedFile(null);
@@ -58,59 +43,54 @@ export default function AddNews() {
 				}}
 				className='w-[90%] sm:w-145 shadow-xl p-8 rounded-md flex flex-col gap-3 bg-base-100'>
 				<h2 className='text-white font-bold text-2xl mb-4 self-center'>
-					Create Product
+					Create Subcategory
 				</h2>
 
+				<div>
+					<label className='label px-0!'>
+						<span className='label-text'>Parent Category</span>
+					</label>
+					<select
+						name='categoryId'
+						required
+						className='select select-bordered w-full'
+						defaultValue=''>
+						<option value='' disabled>
+							Select a category
+						</option>
+						{categories.map((cat) => (
+							<option key={cat._id} value={cat._id}>
+								{cat.name}
+							</option>
+						))}
+					</select>
+				</div>
+
 				<Input
-					typeAttr={'text'}
-					nameAttr={'title'}
-					placeholderAttr={'Enter the Product title'}
+					labelAttr='Name'
+					typeAttr='text'
+					nameAttr='name'
+					placeholderAttr='Subcategory Name'
+					classAttr='w-full'
 					requiredAttr={true}
-					classAttr={'w-full'}
-				/>
-				<Textarea
-					nameAttr={'shortDescription'}
-					placeholderAttr={'Short Description'}
-					requiredAttr={true}
-					classAttr={'w-full resize-none'}
-				/>
-				<Input
-					typeAttr={'number'}
-					nameAttr={'price'}
-					placeholderAttr={'Enter the Product price'}
-					requiredAttr={true}
-					classAttr={'w-full'}
+					errorAttr=''
 				/>
 
-				<p>Select Category:</p>
-				<div className='flex w-full gap-4'>
-					{categories?.map((item) => (
-						<div
-							key={item?._id}
-							className='flex items-center justify-center gap-2'>
-							<input
-								type='checkbox'
-								className='checkbox checkbox-primary'
-								name='categories'
-								value={item?._id}
-								id='category'
-							/>
-							<span>{item?.name}</span>
-						</div>
-					))}
-				</div>
+				<Textarea
+					labelAttr='textarea'
+					nameAttr='description'
+					classAttr='w-full resize-none'
+					placeholderAttr='Description'
+					requiredAttr={true}
+					errorAttr=''
+				/>
+
 				<FileInput
 					nameAttr={'imageUrl'}
 					setSelectedFile={setSelectedFile}
 					selectedFile={selectedFile}
 					requiredAttr={true}
 				/>
-
-				<TipTap
-					content={content}
-					onChange={(newContent) => setContent(newContent)}
-				/>
-
 				<div className='self-center mt-4'>
 					<SubmitButton />
 				</div>

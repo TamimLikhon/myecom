@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { getAllStats } from '../controllers/revenueController';
-import { identifier } from '../middlewares/identification';
-import { requireSuperAdmin } from '../middlewares/checksuperAdmin';
+import { getAllStats } from '../controllers/revenueController.js';
+import { identifier } from '../middlewares/identification.js';
+import { requireSuperAdmin } from '../middlewares/checksuperAdmin.js';
 
 const router = Router();
 

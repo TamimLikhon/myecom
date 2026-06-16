@@ -43,6 +43,7 @@ export const addProductAction = async (formData) => {
     const price = Number(formData.get('price')?.toString() ?? 0);
     const categories = formData.getAll('categories');
     const thumbnailImage = formData.get('imageUrl');
+    const userId = formData.get('userId')?.toString();
 
     if (
       !thumbnailImage ||
@@ -60,6 +61,7 @@ export const addProductAction = async (formData) => {
       price,
       category,
       imageUrl,
+      userId,
     });
     if (error) throw new Error(error.details[0].message);
 
@@ -70,6 +72,7 @@ export const addProductAction = async (formData) => {
       price,
       category,
       imageUrl,
+      userId,
     });
     return { success: true };
   } catch (error) {

@@ -1,18 +1,18 @@
-import { find, findById, create, findByIdAndDelete } from '../models/salesModel';
-import { findById as findInventoryById, findByIdAndUpdate } from '../models/inventoryModel';
-import { object, string, number } from 'joi';
+import Sales from '../models/salesModel.js';
+import Inventory from '../models/inventoryModel.js';
+import Joi from 'joi';
 
-const saleCreateSchema = object({
-	buyerName: string().min(2).max(100).required(),
-	buyernumber: string().required(),
-	productId: string().required(),
-	quantity: number().min(1).required(),
-	price: number().min(0).required(),
+const saleCreateSchema = Joi.object({
+	buyerName: Joi.string().min(2).max(100).required(),
+	buyernumber: Joi.string().required(),
+	productId: Joi.string().required(),
+	quantity: Joi.number().min(1).required(),
+	price: Joi.number().min(0).required(),
 });
 
-async function getAllSales(req, res) {
+export async function getAllSales(req, res) {
 	try {
-		const sales = await find()
+		const sales = await Sales.find()
 			.sort({ createdAt: -1 })
 			.populate('productId', 'productName imageUrl price')
 			.populate('checkoutby', 'name email');
@@ -23,10 +23,10 @@ async function getAllSales(req, res) {
 	}
 }
 
-async function singleSale(req, res) {
+export async function singleSale(req, res) {
 	const _id = req.params.id;
 	try {
-		const sale = await findById(_id)
+		const sale = await Sales.findById(_id)
 			.populate('productId', 'productName imageUrl price')
 			.populate('checkoutby', 'name email');
 		if (!sale) {
@@ -39,7 +39,7 @@ async function singleSale(req, res) {
 	}
 }
 
-async function createSale(req, res) {
+export async function createSale(req, res) {
 	const { buyerName, buyernumber, productId, quantity, price } = req.body;
 	try {
 		const { error } = saleCreateSchema.validate({ buyerName, buyernumber, productId, quantity, price });
@@ -47,7 +47,7 @@ async function createSale(req, res) {
 			return res.status(400).json({ success: false, message: error.details[0].message });
 		}
 
-		const inventoryItem = await findInventoryById(productId);
+		const inventoryItem = await Inventory.findById(productId);
 		if (!inventoryItem) {
 			return res.status(404).json({ success: false, message: 'Product not found in inventory' });
 		}
@@ -56,9 +56,9 @@ async function createSale(req, res) {
 			return res.status(400).json({ success: false, message: 'Insufficient stock' });
 		}
 
-		await findByIdAndUpdate(productId, { $inc: { quantity: -quantity } });
+		await Inventory.findByIdAndUpdate(productId, { $inc: { quantity: -quantity } });
 
-		const result = await create({ buyerName, buyernumber, productId, quantity, price, checkoutby: req.user.userId });
+		const result = await Sales.create({ buyerName, buyernumber, productId, quantity, price, checkoutby: req.user.userId });
 		res.status(201).json({ success: true, message: 'Sale created', data: result });
 	} catch (error) {
 		console.log(error);
@@ -66,22 +66,20 @@ async function createSale(req, res) {
 	}
 }
 
-async function deleteSale(req, res) {
+export async function deleteSale(req, res) {
 	const _id = req.params.id;
 	try {
-		const existingSale = await findById(_id);
+		const existingSale = await Sales.findById(_id);
 		if (!existingSale) {
 			return res.status(404).json({ success: false, message: 'Sale not found' });
 		}
 
-		await findByIdAndUpdate(existingSale.productId, { $inc: { quantity: existingSale.quantity } });
+		await Inventory.findByIdAndUpdate(existingSale.productId, { $inc: { quantity: existingSale.quantity } });
 
-		await findByIdAndDelete(_id);
+		await Sales.findByIdAndDelete(_id);
 		res.status(200).json({ success: true, message: 'deleted' });
 	} catch (error) {
 		console.log(error);
 		res.status(500).json({ success: false, message: 'Server error' });
 	}
 }
-
-export default { getAllSales, singleSale, createSale, deleteSale };

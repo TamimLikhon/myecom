@@ -31,11 +31,30 @@ export default function CategorizedProduct() {
 	useEffect(() => {
 		const fetchCategoriesWithProducts = async () => {
 			try {
-				const response = await fetch('/api/categorizedProducts');
-				if (!response.ok) throw new Error('Failed to fetch data');
+				const [catRes, prodRes] = await Promise.all([
+					fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`),
+					fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory/categorized`),
+				]);
 
-				const data = await response.json();
-				setCategoriesWithProducts(data.categoriesWithProducts);
+				if (!catRes.ok || !prodRes.ok) throw new Error('Failed to fetch data');
+
+				const catData = await catRes.json();
+				const prodData = await prodRes.json();
+
+				const categories = catData.data || [];
+				const products = prodData.products || [];
+
+				const catsWithProds = categories.map((category: { _id: string; name: string }) => ({
+					category,
+					products: products
+						.filter((p: { category: string | { _id: string } }) => {
+							const catId = typeof p.category === 'string' ? p.category : p.category?._id;
+							return catId === category._id;
+						})
+						.slice(0, 4),
+				}));
+
+				setCategoriesWithProducts(catsWithProds);
 			} catch (error) {
 				if(error instanceof Error) {
 					setError(error.message);

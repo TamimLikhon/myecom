@@ -1,5 +1,5 @@
-import Sales from '../models/salesModel';
-import Inventory from '../models/inventoryModel';
+import Sales from '../models/salesModel.js';
+import Inventory from '../models/inventoryModel.js';
 
 function rangeStart(hours) {
 	const now = new Date();

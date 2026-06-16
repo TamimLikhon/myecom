@@ -7,9 +7,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 interface CartProduct {
 	_id: string;
+	productName: string;
 	title: string;
 	price: number;
-	imageUrl: string[];
+	imageUrl: string | string[];
 }
 
 interface CartItem {
@@ -19,7 +20,7 @@ interface CartItem {
 }
 
 export default function CartPage() {
-	const { status } = useSession();
+	const { status, data: session } = useSession();
 	const [cartItems, setCartItems] = useState<CartItem[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [message, setMessage] = useState('');
@@ -28,7 +29,9 @@ export default function CartPage() {
 		try {
 			const res = await fetch(
 				`${process.env.NEXT_PUBLIC_API_URL}/api/cart`,
-				{ credentials: 'include' }
+				{
+					headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
+				}
 			);
 			const data = await res.json();
 			if (res.ok) {
@@ -39,7 +42,7 @@ export default function CartPage() {
 		} finally {
 			setLoading(false);
 		}
-	}, []);
+	}, [session]);
 
 	useEffect(() => {
 		if (status === 'authenticated') {
@@ -56,9 +59,11 @@ export default function CartPage() {
 				`${process.env.NEXT_PUBLIC_API_URL}/api/cart/${itemId}`,
 				{
 					method: 'PUT',
-					headers: { 'Content-Type': 'application/json' },
+					headers: {
+						'Content-Type': 'application/json',
+						'x-user-id': (session?.user as any)?.mongoId || '',
+					},
 					body: JSON.stringify({ quantity: newQty }),
-					credentials: 'include',
 				}
 			);
 			if (res.ok) {
@@ -79,7 +84,7 @@ export default function CartPage() {
 				`${process.env.NEXT_PUBLIC_API_URL}/api/cart/${itemId}`,
 				{
 					method: 'DELETE',
-					credentials: 'include',
+					headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
 				}
 			);
 			if (res.ok) {
@@ -139,10 +144,10 @@ export default function CartPage() {
 									className='flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-4'
 								>
 									<div className='relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-slate-100'>
-										{item.productId?.imageUrl?.[0] ? (
+										{(Array.isArray(item.productId?.imageUrl) ? item.productId.imageUrl[0] : item.productId?.imageUrl) ? (
 											<Image
-												src={item.productId.imageUrl[0]}
-												alt={item.productId.title}
+												src={Array.isArray(item.productId.imageUrl) ? item.productId.imageUrl[0] : item.productId.imageUrl}
+												alt={item.productId.productName || item.productId.title}
 												fill
 												className='object-cover'
 											/>
@@ -155,7 +160,7 @@ export default function CartPage() {
 
 									<div className='flex-1 min-w-0'>
 										<h3 className='font-semibold text-slate-950 truncate'>
-											{item.productId?.title ?? 'Product'}
+											{item.productId?.productName || item.productId?.title || 'Product'}
 										</h3>
 										<p className='text-sm text-slate-500'>
 											${item.productId?.price ?? 0} each

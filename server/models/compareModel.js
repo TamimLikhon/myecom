@@ -10,7 +10,7 @@ const compareSchema = new Schema(
 		productIds: [
 			{
 				type: Schema.Types.ObjectId,
-				ref: 'Product',
+				ref: 'Inventory',
 			},
 		],
 	},

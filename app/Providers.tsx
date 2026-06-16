@@ -16,13 +16,19 @@ function SessionSync() {
 		) {
 			syncedRef.current = true;
 			wasAuthenticatedRef.current = true;
-			fetch('/api/auth/sync-cookie', { method: 'POST' });
+			fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/sync-cookie`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ token: session.user.expressToken }),
+			});
 		}
 
 		if (status === 'unauthenticated' && wasAuthenticatedRef.current) {
 			wasAuthenticatedRef.current = false;
 			syncedRef.current = false;
-			fetch('/api/auth/clear-cookie', { method: 'POST' });
+			fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/clear-cookie`, {
+				method: 'POST',
+			});
 		}
 	}, [status, session]);
 

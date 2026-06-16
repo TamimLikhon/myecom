@@ -6,15 +6,20 @@ import { usePathname, useRouter } from 'next/navigation';
 export default function ProductCard({ products }) {
 	const router = useRouter();
 	const pathname = usePathname();
+	const name = products.productName || products.name;
+	const imageUrl = products.imageUrl || products.thumbnailURL;
+	const description = products.shortDescription || products.description || products.name;
+	const slug = products.slug || name?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
 	return (
 		<div
-			onClick={() => router.push(`/products/view/${products.slug}`)}
+			onClick={() => router.push(`/products/${slug}`)}
 			className='card hover:cursor-pointer md:w-96 sm:max-w-96 w-full bg-slate-800 shadow-xl rounded-lg overflow-hidden'>
-			{products?.thumbnailURL && (
+			{imageUrl && (
 				<figure>
 					<Image
-						src={products?.thumbnailURL}
-						alt={products?.name}
+						src={imageUrl}
+						alt={name}
 						width={600}
 						height={400}
 						className='object-cover h-48 w-full'
@@ -24,11 +29,11 @@ export default function ProductCard({ products }) {
 
 			<div className='card-body bg-slate-900 text-gray-100 p-5'>
 				<h2 className='card-title text-lg font-bold hover:text-indigo-400 transition'>
-					{products?.name}
+					{name}
 				</h2>
 
-				{products?.shortDescription && (
-					<p className='mt-2 text-sm text-gray-300'>{products?.shortDescription}</p>
+				{description && (
+					<p className='mt-2 text-sm text-gray-300'>{description}</p>
 				)}
 
 				<div className='mt-3 text-xs text-gray-400'>

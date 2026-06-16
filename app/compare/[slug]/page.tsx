@@ -2,27 +2,36 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 
 interface Product {
 	_id: string;
+	productName: string;
 	title: string;
 	price: number;
-	imageUrl: string[];
+	imageUrl: string | string[];
 	description: string;
 	category: { _id: string; name: string };
 }
 
+const API = process.env.NEXT_PUBLIC_API_URL;
+
 export default function CompareSlugPage() {
 	const params = useParams();
 	const slug = params.slug as string;
+	const { data: session } = useSession();
 
 	const [products, setProducts] = useState<Product[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
 	const [added, setAdded] = useState(false);
+
+	const mongoId = (session?.user as any)?.mongoId || '';
+	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+	if (mongoId) headers['x-user-id'] = mongoId;
 
 	useEffect(() => {
 		const init = async () => {
@@ -30,12 +39,11 @@ export default function CompareSlugPage() {
 
 			try {
 				const addRes = await fetch(
-					`${process.env.NEXT_PUBLIC_API_URL}/api/compare/add`,
+					`${API}/api/compare/add`,
 					{
 						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
+						headers,
 						body: JSON.stringify({ productId: slug }),
-						credentials: 'include',
 					}
 				);
 
@@ -48,8 +56,8 @@ export default function CompareSlugPage() {
 
 			try {
 				const res = await fetch(
-					`${process.env.NEXT_PUBLIC_API_URL}/api/compare`,
-					{ credentials: 'include' }
+					`${API}/api/compare`,
+					{ headers }
 				);
 
 				if (!res.ok) {
@@ -70,13 +78,14 @@ export default function CompareSlugPage() {
 		};
 
 		init();
-	}, [slug]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [slug, mongoId]);
 
 	const handleRemove = async (productId: string) => {
 		try {
 			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_API_URL}/api/compare/${productId}`,
-				{ method: 'DELETE', credentials: 'include' }
+				`${API}/api/compare/${productId}`,
+				{ method: 'DELETE', headers }
 			);
 
 			if (res.ok) {
@@ -118,10 +127,10 @@ export default function CompareSlugPage() {
 								key={product._id}
 								className='card bg-slate-800 shadow-xl rounded-lg overflow-hidden'>
 								<figure>
-									{product.imageUrl?.[0] ? (
+									{(Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl) ? (
 										<Image
-											src={product.imageUrl[0]}
-											alt={product.title}
+											src={Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl}
+											alt={product.productName || product.title}
 											width={400}
 											height={300}
 											className='object-cover h-48 w-full'
@@ -135,7 +144,7 @@ export default function CompareSlugPage() {
 
 								<div className='card-body bg-slate-900 text-gray-100 p-5'>
 									<h2 className='card-title text-lg font-bold'>
-										{product.title}
+										{product.productName || product.title}
 									</h2>
 
 									<p className='text-xl font-bold text-emerald-400'>

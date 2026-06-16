@@ -27,54 +27,29 @@ export const authOptions = {
 	callbacks: {
 		async signIn({ user, account }) {
 			if (account.provider === 'google') {
-				const { name, email, role, image } = user;
+				const { name, email, image } = user;
 
 				try {
-					const res = await fetch(`${process.env.NEXTAUTH_URL}/api/user`, {
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json',
-						},
-						body: JSON.stringify({
-							name,
-							email,
-							role,
-							image,
-						}),
-					});
+					const res = await fetch(
+						`${process.env.NEXT_PUBLIC_API_URL}/api/auth/google`,
+						{
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({ name, email, image }),
+						}
+					);
 					const data = await res.json();
 
-					if (res.ok) {
+					if (res.ok && data.success) {
 						user.mongoId = data.data._id;
 						user.role = data.data.role;
-
-						try {
-							const expressRes = await fetch(
-								`${process.env.NEXT_PUBLIC_API_URL}/api/auth/google`,
-								{
-									method: 'POST',
-									headers: { 'Content-Type': 'application/json' },
-									body: JSON.stringify({
-										name,
-										email,
-										image,
-										mongoId: data.data._id,
-										role: data.data.role,
-									}),
-								}
-							);
-							const expressData = await expressRes.json();
-							if (expressData?.token) {
-								user.expressToken = expressData.token;
-							}
-						} catch (e) {
-							console.error('Express auth sync failed:', e.message);
+						if (data.token) {
+							user.expressToken = data.token;
 						}
-
 						return user;
 					}
 				} catch (error) {
-					throw new Error(error);
+					console.error('Google auth failed:', error.message);
 				}
 			}
 			return null;

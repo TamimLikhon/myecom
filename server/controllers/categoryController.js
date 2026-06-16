@@ -1,21 +1,21 @@
-import { find, findById, create, findByIdAndDelete } from '../models/categoryModel';
-import { object, string } from 'joi';
+import Category from '../models/categoryModel.js';
+import Joi from 'joi';
 
-const categorySchema = object({
-	name: string().min(2).max(60).required(),
-	description: string().min(3).max(600).required(),
-	imageUrl: string().required(),
+const categorySchema = Joi.object({
+	name: Joi.string().min(2).max(60).required(),
+	description: Joi.string().min(3).max(600).required(),
+	imageUrl: Joi.string().required(),
 });
 
-const categoryUpdateSchema = object({
-	name: string().min(2).max(60).required(),
-	description: string().min(3).max(600).required(),
-	imageUrl: string().allow('').optional(),
+const categoryUpdateSchema = Joi.object({
+	name: Joi.string().min(2).max(60).required(),
+	description: Joi.string().min(3).max(600).required(),
+	imageUrl: Joi.string().allow('').optional(),
 });
 
-async function getAllCategories(req, res) {
+export async function getAllCategories(req, res) {
 	try {
-		const categories = await find().sort({ createdAt: -1 });
+		const categories = await Category.find().sort({ createdAt: -1 });
 		res.status(200).json({ success: true, data: categories });
 	} catch (error) {
 		console.log(error);
@@ -23,10 +23,10 @@ async function getAllCategories(req, res) {
 	}
 }
 
-async function singleCategory(req, res) {
+export async function singleCategory(req, res) {
 	const _id = req.params.id;
 	try {
-		const category = await findById(_id);
+		const category = await Category.findById(_id);
 		if (!category) {
 			return res.status(404).json({ success: false, message: 'Category not found' });
 		}
@@ -37,7 +37,7 @@ async function singleCategory(req, res) {
 	}
 }
 
-async function createCategory(req, res) {
+export async function createCategory(req, res) {
 	const { name, description, imageUrl } = req.body;
 	try {
 		const { error } = categorySchema.validate({ name, description, imageUrl });
@@ -45,7 +45,7 @@ async function createCategory(req, res) {
 			return res.status(400).json({ success: false, message: error.details[0].message });
 		}
 
-		const result = await create({ name, description, imageUrl });
+		const result = await Category.create({ name, description, imageUrl });
 		res.status(201).json({ success: true, message: 'created', data: result });
 	} catch (error) {
 		console.log(error);
@@ -53,7 +53,7 @@ async function createCategory(req, res) {
 	}
 }
 
-async function updateCategory(req, res) {
+export async function updateCategory(req, res) {
 	const { name, description, imageUrl } = req.body;
 	try {
 		const { error } = categoryUpdateSchema.validate({ name, description, imageUrl });
@@ -62,7 +62,7 @@ async function updateCategory(req, res) {
 		}
 
 		const _id = req.params.id;
-		const existingCategory = await findById(_id);
+		const existingCategory = await Category.findById(_id);
 		if (!existingCategory) {
 			return res.status(404).json({ success: false, message: 'Category not found' });
 		}
@@ -79,20 +79,18 @@ async function updateCategory(req, res) {
 	}
 }
 
-async function deleteCategory(req, res) {
+export async function deleteCategory(req, res) {
 	const _id = req.params.id;
 	try {
-		const existingCategory = await findById(_id);
+		const existingCategory = await Category.findById(_id);
 		if (!existingCategory) {
 			return res.status(404).json({ success: false, message: 'Category not found' });
 		}
 
-		await findByIdAndDelete(_id);
+		await Category.findByIdAndDelete(_id);
 		res.status(200).json({ success: true, message: 'deleted' });
 	} catch (error) {
 		console.log(error);
 		res.status(500).json({ success: false, message: 'Server error' });
 	}
 }
-
-export default { getAllCategories, singleCategory, createCategory, updateCategory, deleteCategory };

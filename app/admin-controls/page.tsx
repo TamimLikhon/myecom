@@ -3,7 +3,7 @@ import { authOptions } from '../api/auth/[...nextauth]/route';
 import MsgShower from '@/components/MsgShower';
 import Link from 'next/link';
 import MenuItem from '@/components/MenuItem';
-import { MdCategory, MdNewspaper, MdStore } from 'react-icons/md';
+import { MdCategory, MdStore, MdSubdirectoryArrowRight } from 'react-icons/md';
 import { RiAdminFill } from 'react-icons/ri';
 
 export default async function AdminControls() {
@@ -22,11 +22,11 @@ export default async function AdminControls() {
 					<Link href={'/admin-controls/categories'}>
 						<MenuItem Icon={MdCategory} Title={'Categories'} />
 					</Link>
-					<Link href={'/admin-controls/products'}>
-						<MenuItem Icon={MdNewspaper} Title={'Products'} />
+					<Link href={'/admin-controls/subcategories'}>
+						<MenuItem Icon={MdSubdirectoryArrowRight} Title={'Subcategories'} />
 					</Link>
 					<Link href={'/admin-controls/inventory'}>
-						<MenuItem Icon={MdStore} Title={'Inventory'} />
+						<MenuItem Icon={MdStore} Title={'Products'} />
 					</Link>
 				</div>
 			</div>

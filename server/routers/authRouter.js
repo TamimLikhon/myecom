@@ -1,7 +1,9 @@
-const express = require('express');
-const authController = require('../controllers/authController');
-const router = express.Router();
+import { Router } from 'express';
+import { googleAuth, syncCookie, clearCookie } from '../controllers/authController.js';
+const router = Router();
 
-router.post('/google', authController.googleAuth);
+router.post('/google', googleAuth);
+router.post('/sync-cookie', syncCookie);
+router.post('/clear-cookie', clearCookie);
 
-module.exports = router;
+export default router;

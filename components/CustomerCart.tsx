@@ -7,9 +7,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 interface CartProduct {
 	_id: string;
+	productName: string;
 	title: string;
 	price: number;
-	imageUrl: string[];
+	imageUrl: string | string[];
 }
 
 interface CartItem {
@@ -27,7 +28,9 @@ export default function Cart() {
 		try {
 			const res = await fetch(
 				`${process.env.NEXT_PUBLIC_API_URL}/api/cart`,
-				{ credentials: 'include' }
+				{
+					headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
+				}
 			);
 			const data = await res.json();
 			if (res.ok) {
@@ -38,7 +41,7 @@ export default function Cart() {
 		} finally {
 			setLoading(false);
 		}
-	}, []);
+	}, [session]);
 
 	useEffect(() => {
 		if (session) fetchCart();
@@ -49,9 +52,11 @@ export default function Cart() {
 		if (newQty < 1) return;
 		await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/cart/${itemId}`, {
 			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
+			headers: {
+				'Content-Type': 'application/json',
+				'x-user-id': (session?.user as any)?.mongoId || '',
+			},
 			body: JSON.stringify({ quantity: newQty }),
-			credentials: 'include',
 		});
 		fetchCart();
 	};
@@ -59,7 +64,7 @@ export default function Cart() {
 	const handleRemove = async (itemId: string) => {
 		await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/cart/${itemId}`, {
 			method: 'DELETE',
-			credentials: 'include',
+			headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
 		});
 		fetchCart();
 	};
@@ -96,10 +101,10 @@ export default function Cart() {
 					className='flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3'
 				>
 					<div className='relative h-14 w-14 shrink-0 overflow-hidden rounded bg-slate-100'>
-						{item.productId?.imageUrl?.[0] ? (
+						{(Array.isArray(item.productId?.imageUrl) ? item.productId.imageUrl[0] : item.productId?.imageUrl) ? (
 							<Image
-								src={item.productId.imageUrl[0]}
-								alt={item.productId.title}
+								src={Array.isArray(item.productId.imageUrl) ? item.productId.imageUrl[0] : item.productId.imageUrl}
+								alt={item.productId.productName || item.productId.title}
 								fill
 								className='object-cover'
 							/>
@@ -112,7 +117,7 @@ export default function Cart() {
 
 					<div className='flex-1 min-w-0'>
 						<p className='text-sm font-medium truncate'>
-							{item.productId?.title ?? 'Product'}
+							{item.productId?.productName || item.productId?.title || 'Product'}
 						</p>
 						<div className='flex items-center gap-2 mt-1'>
 							<button

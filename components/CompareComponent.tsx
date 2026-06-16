@@ -1,5 +1,6 @@
 'use client';
 
+import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 
 interface CompareComponentProps {
@@ -7,6 +8,7 @@ interface CompareComponentProps {
 }
 
 export default function CompareComponent({ productId }: CompareComponentProps) {
+	const { data: session } = useSession();
 	const [inCompare, setInCompare] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [message, setMessage] = useState('');
@@ -17,7 +19,9 @@ export default function CompareComponent({ productId }: CompareComponentProps) {
 			try {
 				const res = await fetch(
 					`${process.env.NEXT_PUBLIC_API_URL}/api/compare`,
-					{ credentials: 'include' }
+					{
+						headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
+					}
 				);
 				if (!res.ok) return;
 				const data = await res.json();
@@ -35,11 +39,17 @@ export default function CompareComponent({ productId }: CompareComponentProps) {
 			}
 		};
 		checkCompareStatus();
-	}, [productId]);
+	}, [productId, session]);
 
 	const handleToggleCompare = async () => {
 		setLoading(true);
 		setMessage('');
+
+		if (!session?.user) {
+			setMessage('Please sign in to use compare');
+			setLoading(false);
+			return;
+		}
 
 		try {
 			if (inCompare) {
@@ -47,7 +57,7 @@ export default function CompareComponent({ productId }: CompareComponentProps) {
 					`${process.env.NEXT_PUBLIC_API_URL}/api/compare/${productId}`,
 					{
 						method: 'DELETE',
-						credentials: 'include',
+						headers: { 'x-user-id': (session.user as any).mongoId || '' },
 					}
 				);
 				const data = await res.json();
@@ -63,9 +73,11 @@ export default function CompareComponent({ productId }: CompareComponentProps) {
 					`${process.env.NEXT_PUBLIC_API_URL}/api/compare/add`,
 					{
 						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
+						headers: {
+							'Content-Type': 'application/json',
+							'x-user-id': (session.user as any).mongoId || '',
+						},
 						body: JSON.stringify({ productId }),
-						credentials: 'include',
 					}
 				);
 				const data = await res.json();

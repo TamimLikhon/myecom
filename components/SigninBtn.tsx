@@ -10,11 +10,11 @@ export default function SigninBtn() {
 			<div className='shadow-lg shadow-slate-900 rounded-lg p-8 max-w-md w-full text-center'>
 				<div className='mb-6'>
 					<Image
-					src={'google.webp'}
+						src={'/logo.png'}
 						alt='Logo'
-						width={200}
-						height={200}
-						className='mx-auto'
+						width={80}
+						height={80}
+						className='mx-auto rounded-full'
 					/>
 				</div>
 				<h1 className='text-3xl font-semibold mb-4'>Welcome Back!</h1>
@@ -22,17 +22,18 @@ export default function SigninBtn() {
 
 				<button
 					onClick={() => signIn('google')}
-					className='flex bg-white items-center gap-4 mt-2 shadow-xl rounded-md pl-3 mx-auto'>
+					className='inline-flex items-center gap-3 rounded-lg pl-3 pr-1 py-1 mt-6 hover:shadow-xl transition'>
 					<Image
-						src={'/google-logo.webp'}
-						width={30}
-						height={30}
-						alt='google logo'
+						src={'/google.webp'}
+						width={24}
+						height={24}
+						alt='Google logo'
 					/>
-					<span className='bg-blue-500 text-white px-4 py-3 rounded-tr-md rounded-br-md'>
+					<span className='bg-blue-500 text-white px-5 py-2.5 rounded-md font-medium'>
 						Sign in with Google
 					</span>
 				</button>
+
 				<div className='mt-6 text-sm text-gray-400'>
 					By signing, you agree to{' '}
 					<Link href={'/terms-of-service'} className='text-blue-500 hover:underline'>

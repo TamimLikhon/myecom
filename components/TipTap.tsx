@@ -5,6 +5,7 @@ import Underline from '@tiptap/extension-underline';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Toolbar from './Toolbar';
+import { useEffect } from 'react';
 
 interface Props {
 	onChange: (value: string) => void;
@@ -27,6 +28,12 @@ export default function TipTap({ onChange, content, description = '' }: Props) {
 		},
 		immediatelyRender: false,
 	});
+
+	useEffect(() => {
+		if (editor && content !== editor.getHTML()) {
+			editor.commands.setContent(content || description || '');
+		}
+	}, [content, editor, description]);
 
 	return (
 		<div className="w-full mt-6">
