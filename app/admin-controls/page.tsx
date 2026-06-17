@@ -3,18 +3,18 @@ import { authOptions } from '../api/auth/[...nextauth]/route';
 import MsgShower from '@/components/MsgShower';
 import Link from 'next/link';
 import MenuItem from '@/components/MenuItem';
-import { MdCategory, MdStore, MdSubdirectoryArrowRight } from 'react-icons/md';
+import { MdCategory, MdLocalOffer, MdStore, MdSubdirectoryArrowRight } from 'react-icons/md';
 import { RiAdminFill } from 'react-icons/ri';
 
 export default async function AdminControls() {
 	const session = await getServerSession(authOptions);
 
-	if (session?.user?.role === 'admin' || session?.user?.role === 'superadmin') {
+	if (session?.user?.role === 'admin') {
 		return (
 			<div className='mx-auto ml-8'>
 				<h2 className='py-4 font-bold text-2xl text-white'>Controls</h2>
 				<div className='py-4 flex flex-wrap justify-evenly last:justify-stretch'>
-					{session?.user?.role === 'superadmin' && (
+					{session?.user?.role === 'admin' && (
 						<Link href={'/admin-controls/admin-create-delete'}>
 							<MenuItem Icon={RiAdminFill} Title={'Manage Admins'} />
 						</Link>
@@ -26,7 +26,10 @@ export default async function AdminControls() {
 						<MenuItem Icon={MdSubdirectoryArrowRight} Title={'Subcategories'} />
 					</Link>
 					<Link href={'/admin-controls/inventory'}>
-						<MenuItem Icon={MdStore} Title={'Products'} />
+						<MenuItem Icon={MdStore} Title={'Inventory'} />
+					</Link>
+					<Link href={'/admin-controls/offers'}>
+						<MenuItem Icon={MdLocalOffer} Title={'Offers'} />
 					</Link>
 				</div>
 			</div>

@@ -3,10 +3,12 @@ import { Schema, model, models } from "mongoose";
 interface ISales {
   buyerName: string;
   buyernumber: number;
+  buyerAddress?: string;
   productId: Schema.Types.ObjectId;
   quantity: number;
   price: number;
   checkoutby: Schema.Types.ObjectId;
+  transactionId: string;
 }
 
 const salesSchema = new Schema<ISales>(
@@ -19,6 +21,9 @@ const salesSchema = new Schema<ISales>(
 		buyernumber: {
 			type: Number,
 			required: true,
+		},
+		buyerAddress: {
+			type: String,
 		},
         productId: {
             type: Schema.Types.ObjectId,
@@ -36,9 +41,12 @@ const salesSchema = new Schema<ISales>(
         checkoutby: {
             type: Schema.Types.ObjectId,
             ref: 'User',
-            required: true
-
-        }
+            required: true,
+        },
+        transactionId: {
+            type: String,
+            index: true,
+        },
 	},
 	{   
 		timestamps: true,

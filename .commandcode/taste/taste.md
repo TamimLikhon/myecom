@@ -9,3 +9,7 @@
 # architecture
 - This is a full-stack project — use Express server controllers/routers in /server/ for data APIs (including auth like /api/auth/clear-cookie, /api/auth/sync-cookie), not Next.js App Router API routes. Confidence: 0.80
 
+# components
+- Use dedicated React components for invoice/PDF generation instead of inline functions. Confidence: 0.65
+- Prefer PDF download over HTML download for document outputs (e.g., invoices). Confidence: 0.65
+

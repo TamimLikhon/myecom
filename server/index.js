@@ -13,6 +13,7 @@ import './models/compareModel.js';
 import './models/inventoryModel.js';
 import './models/salesModel.js';
 import './models/subcategoryModel.js';
+import './models/offerModel.js';
 
 import authRouter from './routers/authRouter.js';
 import productsRouter from './routers/productsRouter.js';
@@ -23,6 +24,7 @@ import revenueRouter from './routers/revenueRouter.js';
 import cartRouter from './routers/cartRouter.js';
 import compareRouter from './routers/compareRouter.js';
 import subcategoryRouter from './routers/subcategoryRouter.js';
+import offerRouter from './routers/offerRouter.js';
 
 const app = express();
 app.use(cors());
@@ -48,6 +50,7 @@ app.use('/api/revenue', revenueRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/compare', compareRouter);
 app.use('/api/subcategories', subcategoryRouter);
+app.use('/api/offers', offerRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });

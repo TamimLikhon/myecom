@@ -17,13 +17,13 @@ export default function Navbar() {
 				<div>
 					<Link href={'/'} className='text-xl flex items-center'>
 						<Image
-							src={'/logo.png'}
+							src={'/zupermart.png'}
 							alt='Logo'
-							width={40}
-							height={40}
+							width={80}
+							height={80}
 						/>
 						<span className='ml-2'>
-							Pulse<span>Times</span>
+							Zuper<span>Mart</span>
 						</span>
 					</Link>
 				</div>

@@ -3,7 +3,7 @@ import { authOptions } from '../api/auth/[...nextauth]/route';
 import MsgShower from '@/components/MsgShower';
 import Link from 'next/link';
 import MenuItem from '@/components/MenuItem';
-import { MdCheckCircleOutline, MdSignalCellularNoSim } from 'react-icons/md';
+import { MdCheckCircleOutline } from 'react-icons/md';
 
 export default async function ModeratorControls() {
     const session = await getServerSession(authOptions);
@@ -15,9 +15,6 @@ export default async function ModeratorControls() {
                 <div className='py-4 flex flex-wrap justify-evenly last:justify-stretch'>
                     <Link href={'/moderator-controls/sales-ledger'}>
                         <MenuItem Icon={MdCheckCircleOutline} Title={'Sales Ledger'} />
-                    </Link>
-                    <Link href={'/moderator-controls/inventory'}>
-                        <MenuItem Icon={MdSignalCellularNoSim} Title={'Inventory'} />
                     </Link>
                 </div>
             </div>
