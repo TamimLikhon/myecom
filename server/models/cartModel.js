@@ -17,6 +17,18 @@ const cartSchema = new Schema(
             type: Number,
             required: true,
         },
+        selectedColor: {
+            type: String,
+            default: '',
+        },
+        selectedStorage: {
+            type: String,
+            default: '',
+        },
+        selectedRegion: {
+            type: String,
+            default: '',
+        },
     },
     { timestamps: true }
 );

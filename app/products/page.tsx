@@ -28,48 +28,76 @@ export default async function ProductsPage() {
   const products = await fetchAllProducts();
 
   return (
-    <div className='max-w-7xl mx-auto px-5 py-10 sm:px-8'>
-      <h1 className='text-3xl font-bold mb-8'>All Products</h1>
+    <div className="max-w-7xl mx-auto px-5 py-10 sm:px-8">
+      <h1 className="text-3xl font-bold mb-8">All Products</h1>
 
       {products.length === 0 ? (
-        <p className='text-white/60'>No products available yet.</p>
+        <p className="text-white/60">No products available yet.</p>
       ) : (
-        <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6'>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {products.map((product: any) => {
-            const img = typeof product.imageUrl === 'string' ? product.imageUrl : product.imageUrl?.[0];
+            const img =
+              typeof product.imageUrl === 'string'
+                ? product.imageUrl
+                : product.imageUrl?.[0];
+            const showFrom =
+              product.isParent &&
+              product.variantMinPrice != null;
+            const displayPrice = showFrom
+              ? product.variantMinPrice
+              : product.price;
+
             return (
-            <Link
-              key={product._id}
-              href={`/products/${productSlug(product)}`}
-              className='card bg-slate-800/60 backdrop-blur border border-white/10 hover:border-white/30 transition shadow-lg'
-            >
+              <Link
+                key={product._id}
+                href={`/products/${productSlug(product)}`}
+                className="card bg-slate-800/60 backdrop-blur border border-white/10 hover:border-white/30 transition shadow-lg"
+              >
                 <Image
                   src={img}
                   alt={productName(product)}
                   width={400}
                   height={300}
-                  className='object-cover h-48 w-full'
+                  className="object-cover h-48 w-full"
                 />
-              <div className='card-body p-4'>
-                <h2 className='card-title text-base'>{productName(product)}</h2>
-                {product.activeOffer ? (
-                  <div className='flex items-center gap-2 flex-wrap'>
-                    <p className='text-emerald-400 font-semibold'>
-                      ${discountPrice(product.price, product.activeOffer.discountPercentage)}
+                <div className="card-body p-4">
+                  <h2 className="card-title text-base">
+                    {productName(product)}
+                  </h2>
+                  {product.variantCount > 0 && (
+                    <p className="text-xs text-base-content/50 -mt-1">
+                      {product.variantCount} variant
+                      {product.variantCount !== 1 ? 's' : ''}
                     </p>
-                    <p className='text-white/40 text-sm line-through'>
-                      ${product.price}
+                  )}
+                  {product.activeOffer ? (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs text-base-content/50">
+                        {showFrom ? 'From ' : ''}
+                      </span>
+                      <p className="text-emerald-400 font-semibold">
+                        $
+                        {discountPrice(
+                          displayPrice,
+                          product.activeOffer.discountPercentage
+                        )}
+                      </p>
+                      <p className="text-white/40 text-sm line-through">
+                        ${displayPrice}
+                      </p>
+                      <span className="badge badge-xs bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                        {product.activeOffer.discountPercentage}% OFF
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-emerald-400 font-semibold">
+                      {showFrom ? `From $${displayPrice}` : `$${displayPrice}`}
                     </p>
-                    <span className='badge badge-xs bg-emerald-500/20 text-emerald-400 border-emerald-500/30'>
-                      {product.activeOffer.discountPercentage}% OFF
-                    </span>
-                  </div>
-                ) : (
-                  <p className='text-emerald-400 font-semibold'>${product.price}</p>
-                )}
-              </div>
-            </Link>
-          )})}
+                  )}
+                </div>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

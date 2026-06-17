@@ -2,7 +2,7 @@ import Cart from '../models/cartModel.js';
 import Inventory from '../models/inventoryModel.js';
 
 export async function addToCart(req, res) {
-	const { productId, quantity } = req.body;
+	const { productId, quantity, selectedColor, selectedStorage, selectedRegion } = req.body;
 	const { userId } = req.user;
 
 	try {
@@ -11,13 +11,28 @@ export async function addToCart(req, res) {
 			return res.status(404).json({ success: false, message: 'Product not found' });
 		}
 
-		let cartItem = await Cart.findOne({ userId, productId });
+		const match = {
+			userId,
+			productId,
+			selectedColor: selectedColor || '',
+			selectedStorage: selectedStorage || '',
+			selectedRegion: selectedRegion || '',
+		};
+
+		let cartItem = await Cart.findOne(match);
 
 		if (cartItem) {
 			cartItem.quantity += quantity || 1;
 			await cartItem.save();
 		} else {
-			cartItem = await Cart.create({ userId, productId, quantity: quantity || 1 });
+			cartItem = await Cart.create({
+				userId,
+				productId,
+				quantity: quantity || 1,
+				selectedColor: selectedColor || '',
+				selectedStorage: selectedStorage || '',
+				selectedRegion: selectedRegion || '',
+			});
 		}
 
 		const populatedItem = await Cart.findOne({ _id: cartItem._id }).populate({

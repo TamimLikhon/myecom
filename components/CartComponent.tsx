@@ -5,9 +5,12 @@ import { useState } from 'react';
 
 interface CartComponentProps {
 	productId: string;
+	selectedColor?: string;
+	selectedStorage?: string;
+	selectedRegion?: string;
 }
 
-export default function CartComponent({ productId }: CartComponentProps) {
+export default function CartComponent({ productId, selectedColor = '', selectedStorage = '', selectedRegion = '' }: CartComponentProps) {
 	const { data: session } = useSession();
 	const [quantity, setQuantity] = useState(1);
 	const [loading, setLoading] = useState(false);
@@ -35,7 +38,7 @@ export default function CartComponent({ productId }: CartComponentProps) {
 						'Content-Type': 'application/json',
 						'x-user-id': (session.user as any).mongoId || '',
 					},
-					body: JSON.stringify({ productId, quantity }),
+					body: JSON.stringify({ productId, quantity, selectedColor, selectedStorage, selectedRegion }),
 				}
 			);
 

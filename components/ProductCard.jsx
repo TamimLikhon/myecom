@@ -7,7 +7,7 @@ export default function ProductCard({ products }) {
 	const router = useRouter();
 	const pathname = usePathname();
 	const name = products.productName || products.name;
-	const imageUrl = products.imageUrl || products.thumbnailURL;
+	const imageUrl = products.imageUrl || products.colorImages?.[0]?.urls?.[0] || products.thumbnailURL;
 	const description = products.shortDescription || products.description || products.name;
 	const slug = products.slug || name?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 

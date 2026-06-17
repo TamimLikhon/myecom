@@ -13,3 +13,6 @@
 - Use dedicated React components for invoice/PDF generation instead of inline functions. Confidence: 0.65
 - Prefer PDF download over HTML download for document outputs (e.g., invoices). Confidence: 0.65
 
+# react
+- Never call URL.createObjectURL() during render — move blob URL creation into useEffect with proper cleanup to avoid cascading re-renders that reset uncontrolled form inputs. Confidence: 0.70
+
