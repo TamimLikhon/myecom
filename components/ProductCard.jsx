@@ -35,11 +35,6 @@ export default function ProductCard({ products }) {
 				{description && (
 					<p className='mt-2 text-sm text-gray-300'>{description}</p>
 				)}
-
-				<div className='mt-3 text-xs text-gray-400'>
-					{products?.viewsCount} views
-				</div>
-
 				{pathname.includes('/admin-controls') && (
 					<div className='card-actions justify-end mt-4'>
 						<button

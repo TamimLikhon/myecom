@@ -1,4 +1,5 @@
 import Offer from '../models/offerModel.js';
+import Inventory from '../models/inventoryModel.js';
 import Joi from 'joi';
 
 const offerCreateSchema = Joi.object({
@@ -129,6 +130,33 @@ export async function deleteOffer(req, res) {
 
 		await Offer.findByIdAndDelete(_id);
 		res.status(200).json({ success: true, message: 'deleted' });
+	} catch (error) {
+		console.log(error);
+		res.status(500).json({ success: false, message: 'Server error' });
+	}
+}
+
+export async function getProductsByCategoryForOffer(req, res) {
+	const { categoryId } = req.params;
+	try {
+		const products = await Inventory.find({ category: categoryId })
+			.populate('category', 'name')
+			.sort({ createdAt: -1 });
+		res.status(200).json({ success: true, data: products });
+	} catch (error) {
+		console.log(error);
+		res.status(500).json({ success: false, message: 'Server error' });
+	}
+}
+
+export async function getProductsBySubcategoryForOffer(req, res) {
+	const { subcategoryId } = req.params;
+	try {
+		const products = await Inventory.find({ subcategory: subcategoryId })
+			.populate('category', 'name')
+			.populate('subcategory', 'name')
+			.sort({ createdAt: -1 });
+		res.status(200).json({ success: true, data: products });
 	} catch (error) {
 		console.log(error);
 		res.status(500).json({ success: false, message: 'Server error' });

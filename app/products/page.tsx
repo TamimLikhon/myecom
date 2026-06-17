@@ -20,6 +20,10 @@ function productName(product: any) {
   return product.productName || product.title || '';
 }
 
+function discountPrice(originalPrice: number, discountPercentage: number) {
+  return (originalPrice * (1 - discountPercentage / 100)).toFixed(2);
+}
+
 export default async function ProductsPage() {
   const products = await fetchAllProducts();
 
@@ -48,7 +52,21 @@ export default async function ProductsPage() {
                 />
               <div className='card-body p-4'>
                 <h2 className='card-title text-base'>{productName(product)}</h2>
-                <p className='text-emerald-400 font-semibold'>${product.price}</p>
+                {product.activeOffer ? (
+                  <div className='flex items-center gap-2 flex-wrap'>
+                    <p className='text-emerald-400 font-semibold'>
+                      ${discountPrice(product.price, product.activeOffer.discountPercentage)}
+                    </p>
+                    <p className='text-white/40 text-sm line-through'>
+                      ${product.price}
+                    </p>
+                    <span className='badge badge-xs bg-emerald-500/20 text-emerald-400 border-emerald-500/30'>
+                      {product.activeOffer.discountPercentage}% OFF
+                    </span>
+                  </div>
+                ) : (
+                  <p className='text-emerald-400 font-semibold'>${product.price}</p>
+                )}
               </div>
             </Link>
           )})}

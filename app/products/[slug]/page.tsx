@@ -12,6 +12,13 @@ interface Product {
 	price: number;
 	category: { _id: string; name: string };
 	imageUrl: string | string[];
+	activeOffer?: {
+		_id: string;
+		offerName: string;
+		discountPercentage: number;
+		offerstartDate: string;
+		offerendDate: string;
+	};
 }
 
 const fetchProduct = async (slug: string): Promise<Product | null> => {
@@ -82,9 +89,23 @@ export default async function ProductPage({
 							</h1>
 						</div>
 
-						<p className='text-2xl font-bold'>
-							${product.price}
-						</p>
+						{product.activeOffer ? (
+							<div className='flex items-center gap-3 flex-wrap'>
+								<p className='text-2xl font-bold text-emerald-400'>
+									${(product.price * (1 - product.activeOffer.discountPercentage / 100)).toFixed(2)}
+								</p>
+								<p className='text-lg text-base-content/50 line-through'>
+									${product.price}
+								</p>
+								<span className='badge badge-sm bg-emerald-500/20 text-emerald-400 border-emerald-500/30'>
+									{product.activeOffer.discountPercentage}% OFF
+								</span>
+							</div>
+						) : (
+							<p className='text-2xl font-bold'>
+								${product.price}
+							</p>
+						)}
 
 						<p className='leading-relaxed text-white/70'
 							dangerouslySetInnerHTML={{ __html: description }}

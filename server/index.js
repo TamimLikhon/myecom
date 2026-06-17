@@ -25,6 +25,7 @@ import cartRouter from './routers/cartRouter.js';
 import compareRouter from './routers/compareRouter.js';
 import subcategoryRouter from './routers/subcategoryRouter.js';
 import offerRouter from './routers/offerRouter.js';
+import trendingRouter from './routers/trendingRouter.js';
 
 const app = express();
 app.use(cors());
@@ -51,6 +52,7 @@ app.use('/api/cart', cartRouter);
 app.use('/api/compare', compareRouter);
 app.use('/api/subcategories', subcategoryRouter);
 app.use('/api/offers', offerRouter);
+app.use('/api/trending', trendingRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });

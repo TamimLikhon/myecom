@@ -13,17 +13,17 @@ export default function Navbar() {
 	const { status, data: session } = useSession();
 	return (
 		<div className='z-30 sticky top-0'>
-			<div className='w-full flex justify-between h-16 navbar bg-linear-to-t from-[#12243c] to-[#0f172a] text-white'>
+			<div className='w-full flex justify-between h-16 navbar bg-[#0f172a]! text-white'>
 				<div>
 					<Link href={'/'} className='text-xl flex items-center'>
 						<Image
-							src={'/zupermart.png'}
+							src={'/zupmart.png'}
 							alt='Logo'
-							width={80}
-							height={80}
+							width={60}
+							height={50}
 						/>
-						<span className='ml-2'>
-							Zuper<span>Mart</span>
+						<span className='ml-2 text-xl'>
+							Zup<span>Mart</span>
 						</span>
 					</Link>
 				</div>

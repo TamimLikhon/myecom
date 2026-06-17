@@ -2,8 +2,7 @@
 
 import { createOfferAction } from '@/actions/offerActions';
 import { fetchAllCategoryAction } from '@/actions/categoryActions';
-import { fetchAllSubcategoryAction } from '@/actions/subcategoryActions';
-import { fetchAllInventoryAction } from '@/actions/inventoryActions';
+import { fetchSubcategoriesByCategoryAction } from '@/actions/subcategoryActions';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import { useEffect, useRef, useState } from 'react';
@@ -16,7 +15,6 @@ interface Category {
 interface Subcategory {
 	_id: string;
 	name: string;
-	categoryId?: { _id: string; name: string } | string;
 }
 
 interface InventoryItem {
@@ -24,25 +22,97 @@ interface InventoryItem {
 	productName: string;
 }
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
+
 export default function CreateOffer() {
 	const formRef = useRef<HTMLFormElement>(null);
 	const successRef = useRef<HTMLParagraphElement>(null);
 	const failedRef = useRef<HTMLParagraphElement>(null);
 	const [categories, setCategories] = useState<Category[]>([]);
-	const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
-	const [products, setProducts] = useState<InventoryItem[]>([]);
+	const [filteredSubcategories, setFilteredSubcategories] = useState<Subcategory[]>([]);
+	const [filteredProducts, setFilteredProducts] = useState<InventoryItem[]>([]);
+	const [selectedCategory, setSelectedCategory] = useState('');
+	const [selectedSubcategory, setSelectedSubcategory] = useState('');
+	const [loadingSubcategories, setLoadingSubcategories] = useState(false);
+	const [loadingProducts, setLoadingProducts] = useState(false);
 
 	useEffect(() => {
-		Promise.all([
-			fetchAllCategoryAction().catch(() => []),
-			fetchAllSubcategoryAction().catch(() => []),
-			fetchAllInventoryAction().catch(() => []),
-		]).then(([cats, subs, invs]) => {
-			setCategories(cats);
-			setSubcategories(subs);
-			setProducts(invs);
-		});
+		fetchAllCategoryAction()
+			.then(setCategories)
+			.catch(() => setCategories([]));
 	}, []);
+
+	const handleCategoryChange = async (categoryId: string) => {
+		setSelectedCategory(categoryId);
+		setSelectedSubcategory('');
+		setFilteredProducts([]);
+
+		if (!categoryId) {
+			setFilteredSubcategories([]);
+			return;
+		}
+
+		setLoadingSubcategories(true);
+		setLoadingProducts(true);
+
+		try {
+			const [subs, productRes] = await Promise.all([
+				fetchSubcategoriesByCategoryAction(categoryId).catch(() => []),
+				fetch(`${API_URL}/api/offers/category/${categoryId}/products`),
+			]);
+			setFilteredSubcategories(subs);
+
+			if (productRes.ok) {
+				const data = await productRes.json();
+				setFilteredProducts(data.data || []);
+			} else {
+				setFilteredProducts([]);
+			}
+		} catch {
+			setFilteredSubcategories([]);
+			setFilteredProducts([]);
+		} finally {
+			setLoadingSubcategories(false);
+			setLoadingProducts(false);
+		}
+	};
+
+	const handleSubcategoryChange = async (subcategoryId: string) => {
+		setSelectedSubcategory(subcategoryId);
+		setFilteredProducts([]);
+
+		if (subcategoryId) {
+			setLoadingProducts(true);
+			try {
+				const res = await fetch(`${API_URL}/api/offers/subcategory/${subcategoryId}/products`);
+				if (res.ok) {
+					const data = await res.json();
+					setFilteredProducts(data.data || []);
+				} else {
+					setFilteredProducts([]);
+				}
+			} catch {
+				setFilteredProducts([]);
+			} finally {
+				setLoadingProducts(false);
+			}
+		} else if (selectedCategory) {
+			setLoadingProducts(true);
+			try {
+				const res = await fetch(`${API_URL}/api/offers/category/${selectedCategory}/products`);
+				if (res.ok) {
+					const data = await res.json();
+					setFilteredProducts(data.data || []);
+				} else {
+					setFilteredProducts([]);
+				}
+			} catch {
+				setFilteredProducts([]);
+			} finally {
+				setLoadingProducts(false);
+			}
+		}
+	};
 
 	return (
 		<div className='grid place-items-center min-h-screen'>
@@ -55,6 +125,10 @@ export default function CreateOffer() {
 					const data = await createOfferAction(formData);
 					if (data?.success) {
 						formRef.current?.reset();
+						setSelectedCategory('');
+						setSelectedSubcategory('');
+						setFilteredSubcategories([]);
+						setFilteredProducts([]);
 						if (successRef.current) successRef.current.textContent = 'Created!';
 					} else {
 						if (failedRef.current) failedRef.current.textContent = data?.error ?? '';
@@ -119,7 +193,8 @@ export default function CreateOffer() {
 					<select
 						name='categoryId'
 						className='select select-bordered w-full'
-						defaultValue=''>
+						value={selectedCategory}
+						onChange={(e) => handleCategoryChange(e.target.value)}>
 						<option value=''>None</option>
 						{categories.map((cat) => (
 							<option key={cat._id} value={cat._id}>
@@ -136,9 +211,17 @@ export default function CreateOffer() {
 					<select
 						name='subcategoryId'
 						className='select select-bordered w-full'
-						defaultValue=''>
-						<option value=''>None</option>
-						{subcategories.map((sub) => (
+						value={selectedSubcategory}
+						onChange={(e) => handleSubcategoryChange(e.target.value)}
+						disabled={!selectedCategory}>
+						<option value=''>
+							{!selectedCategory
+								? 'Select a category first'
+								: loadingSubcategories
+								? 'Loading...'
+								: 'None'}
+						</option>
+						{filteredSubcategories.map((sub) => (
 							<option key={sub._id} value={sub._id}>
 								{sub.name}
 							</option>
@@ -153,9 +236,16 @@ export default function CreateOffer() {
 					<select
 						name='productId'
 						className='select select-bordered w-full'
+						disabled={!selectedCategory}
 						defaultValue=''>
-						<option value=''>None</option>
-						{products.map((p) => (
+						<option value=''>
+							{!selectedCategory
+								? 'Select a category first'
+								: loadingProducts
+								? 'Loading products...'
+								: 'None'}
+						</option>
+						{filteredProducts.map((p) => (
 							<option key={p._id} value={p._id}>
 								{p.productName}
 							</option>
