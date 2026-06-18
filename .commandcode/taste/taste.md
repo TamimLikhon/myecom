@@ -24,3 +24,6 @@
 
 # javascript
 - Server-side code in /server/ is plain JavaScript (.js) — do not use TypeScript type annotations (e.g., `: any`, `: number`) in .js files as they cause SyntaxError crashes. Confidence: 0.82
+
+# workflow
+- Before implementing a feature, create a task.md file at project root outlining the plan, then analyze it to confirm the approach before writing code. Confidence: 0.65

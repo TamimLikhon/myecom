@@ -108,6 +108,7 @@ export default async function ProductsPage() {
                   width={400}
                   height={300}
                   className="object-cover h-48 w-full"
+                  loading="eager"
                 />
                 <div className="card-body p-4">
                   <h2 className="card-title text-base">

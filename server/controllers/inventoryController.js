@@ -138,6 +138,9 @@ export async function getAllInventory(req, res) {
         obj.variantMinPrice = prices.length > 0 ? Math.min(...prices) : 0;
         obj.variantMaxPrice = prices.length > 0 ? Math.max(...prices) : 0;
         obj.variantTotalQty = qtys.reduce((a, b) => a + b, 0);
+        if (!obj.imageUrl) {
+          obj.imageUrl = obj.variants[0]?.imageUrl || '';
+        }
       }
       return obj;
     });
@@ -198,7 +201,22 @@ export async function getCategorizedInventory(req, res) {
       .populate('subcategory', 'name')
       .sort({ createdAt: -1 });
 
-    const products = inventory.map((item) => item.toObject());
+    const products = inventory.map((item) => {
+      const obj = item.toObject();
+      if (obj.variantstatus && obj.variants?.length > 0) {
+        const prices = obj.variants.map((v) => v.price || 0).filter((p) => p > 0);
+        const qtys = obj.variants.map((v) => v.quantity || 0);
+        obj.isParent = true;
+        obj.variantCount = obj.variants.length;
+        obj.variantMinPrice = prices.length > 0 ? Math.min(...prices) : 0;
+        obj.variantMaxPrice = prices.length > 0 ? Math.max(...prices) : 0;
+        obj.variantTotalQty = qtys.reduce((a, b) => a + b, 0);
+        if (!obj.imageUrl) {
+          obj.imageUrl = obj.variants[0]?.imageUrl || '';
+        }
+      }
+      return obj;
+    });
     await batchActiveOffers(products);
 
     res.status(200).json({ success: true, products });
@@ -216,7 +234,22 @@ export async function getInventoryByCategory(req, res) {
       .populate('subcategory', 'name')
       .sort({ createdAt: -1 });
 
-    const products = inventory.map((item) => item.toObject());
+    const products = inventory.map((item) => {
+      const obj = item.toObject();
+      if (obj.variantstatus && obj.variants?.length > 0) {
+        const prices = obj.variants.map((v) => v.price || 0).filter((p) => p > 0);
+        const qtys = obj.variants.map((v) => v.quantity || 0);
+        obj.isParent = true;
+        obj.variantCount = obj.variants.length;
+        obj.variantMinPrice = prices.length > 0 ? Math.min(...prices) : 0;
+        obj.variantMaxPrice = prices.length > 0 ? Math.max(...prices) : 0;
+        obj.variantTotalQty = qtys.reduce((a, b) => a + b, 0);
+        if (!obj.imageUrl) {
+          obj.imageUrl = obj.variants[0]?.imageUrl || '';
+        }
+      }
+      return obj;
+    });
     await batchActiveOffers(products);
 
     res.status(200).json({ success: true, products });

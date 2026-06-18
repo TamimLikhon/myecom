@@ -136,6 +136,96 @@ export async function deleteOffer(req, res) {
 	}
 }
 
+function applyVariantFallback(product) {
+	if (product.variantstatus && product.variants?.length > 0) {
+		const prices = product.variants.map((v) => v.price || 0).filter((p) => p > 0);
+		const qtys = product.variants.map((v) => v.quantity || 0);
+		product.isParent = true;
+		product.variantCount = product.variants.length;
+		product.variantMinPrice = prices.length > 0 ? Math.min(...prices) : 0;
+		product.variantMaxPrice = prices.length > 0 ? Math.max(...prices) : 0;
+		product.variantTotalQty = qtys.reduce((a, b) => a + b, 0);
+		if (!product.imageUrl) {
+			product.imageUrl = product.variants[0]?.imageUrl || '';
+		}
+	}
+}
+
+export async function getActiveOffers(req, res) {
+	try {
+		const now = new Date();
+		const offers = await Offer.find({
+			offerstartDate: { $lte: now },
+			offerendDate: { $gte: now },
+		})
+			.populate('categoryId', 'name')
+			.populate('subcategoryId', 'name categoryId')
+			.populate('productId', 'productName slug price imageUrl variantstatus variants')
+			.sort({ discountPercentage: -1 })
+			.lean();
+
+		const result = [];
+
+		for (const offer of offers) {
+			let products = [];
+
+			if (offer.productId) {
+				const p = offer.productId;
+				applyVariantFallback(p);
+				p._id = p._id?.toString();
+				products = [p];
+			} else if (offer.subcategoryId) {
+				const items = await Inventory.find({ subcategory: offer.subcategoryId._id })
+					.limit(4)
+					.sort({ createdAt: -1 })
+					.lean();
+				products = items.map((p) => {
+					applyVariantFallback(p);
+					p._id = p._id.toString();
+					return p;
+				});
+			} else if (offer.categoryId) {
+				const items = await Inventory.find({ category: offer.categoryId._id })
+					.limit(4)
+					.sort({ createdAt: -1 })
+					.lean();
+				products = items.map((p) => {
+					applyVariantFallback(p);
+					p._id = p._id.toString();
+					return p;
+				});
+			}
+
+			const targetType = offer.productId
+				? 'product'
+				: offer.subcategoryId
+					? 'subcategory'
+					: 'category';
+			const targetName =
+				offer.productId?.productName ||
+				offer.subcategoryId?.name ||
+				offer.categoryId?.name ||
+				'';
+
+			result.push({
+				_id: offer._id.toString(),
+				offerName: offer.offerName,
+				discountPercentage: offer.discountPercentage,
+				offerstartDate: offer.offerstartDate,
+				offerendDate: offer.offerendDate,
+				targetType,
+				targetName,
+				products,
+			});
+		}
+
+		res.status(200).json({ success: true, data: result });
+	} catch (error) {
+		console.log(error);
+		res.status(500).json({ success: false, message: 'Server error' });
+	}
+}
+
 export async function getProductsByCategoryForOffer(req, res) {
 	const { categoryId } = req.params;
 	try {

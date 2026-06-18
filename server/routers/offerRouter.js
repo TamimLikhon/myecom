@@ -5,6 +5,7 @@ import {
 	createOffer,
 	updateOffer,
 	deleteOffer,
+	getActiveOffers,
 	getProductsByCategoryForOffer,
 	getProductsBySubcategoryForOffer,
 } from '../controllers/offerController.js';
@@ -13,6 +14,7 @@ import { requireAdmin } from '../middlewares/checkadmin.js';
 const router = Router();
 
 router.get('/all-offers', getAllOffers);
+router.get('/active', getActiveOffers);
 router.get('/category/:categoryId/products', getProductsByCategoryForOffer);
 router.get('/subcategory/:subcategoryId/products', getProductsBySubcategoryForOffer);
 router.get('/:id', singleOffer);

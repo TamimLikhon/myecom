@@ -103,6 +103,7 @@ export default function ProductDetailClient({ parent, variants }: Props) {
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover transition-all duration-300"
+                priority
               />
             ) : (
               <div className="flex h-full items-center justify-center text-slate-400">

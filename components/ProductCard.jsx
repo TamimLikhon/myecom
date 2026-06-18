@@ -41,6 +41,7 @@ export default function ProductCard({ products }) {
 						fill
 						sizes='(max-width: 640px) 100vw, 384px'
 						className='object-cover'
+						loading='eager'
 					/>
 				</figure>
 			) : (
