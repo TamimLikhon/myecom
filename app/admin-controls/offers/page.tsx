@@ -1,5 +1,5 @@
 'use client';
-import { fetchAllOfferAction } from '@/actions/offerActions';
+import { apiFetch } from '@/lib/api';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 import { useSession } from 'next-auth/react';
@@ -27,8 +27,10 @@ export default function Offers() {
 		const fetchData = async () => {
 			setLoading(true);
 			try {
-				const data = await fetchAllOfferAction();
-				setOffers(data);
+				const result = await apiFetch<Offer[]>('/api/offers/all-offers');
+				if (result.success && result.data) {
+					setOffers(result.data);
+				}
 			} catch (error) {
 				console.log(error);
 			} finally {

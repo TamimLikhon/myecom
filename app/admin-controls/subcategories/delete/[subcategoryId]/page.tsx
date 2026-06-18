@@ -1,6 +1,6 @@
 'use client';
 
-import { deleteSubcategoryAction } from '@/actions/subcategoryActions';
+import { apiFetch } from '@/lib/api';
 import DeleteConfirmer from '@/components/DeleteConfirmer';
 import Loader from '@/components/Loader';
 import { useSession } from 'next-auth/react';
@@ -30,7 +30,9 @@ export default function DeleteSubcategory() {
 	return (
 		<DeleteConfirmer
 			ModelType={'Subcategory'}
-			deleteAction={() => deleteSubcategoryAction(params.subcategoryId)}
+			deleteAction={async () => {
+				await apiFetch(`/api/subcategories/delete-subcategory/${params.subcategoryId}`, { method: 'DELETE' });
+			}}
 		/>
 	);
 }

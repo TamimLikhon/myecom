@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { searchInventoryAction } from '@/actions/salesActions';
+import { apiFetch } from '@/lib/api';
 
 interface Product {
   _id: string;
@@ -46,8 +46,10 @@ export default function ProductSearchSidebar({
     timeoutRef.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const results = await searchInventoryAction(query);
-        setSearchResults(results);
+        const result = await apiFetch<Product[]>('/api/inventory/search', { params: { q: query } });
+        if (result.success && result.data) {
+          setSearchResults(result.data);
+        }
       } catch (error) {
         console.log(error);
       } finally {

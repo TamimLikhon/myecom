@@ -27,3 +27,4 @@
 
 # workflow
 - Before implementing a feature, create a task.md file at project root outlining the plan, then analyze it to confirm the approach before writing code. Confidence: 0.65
+- After task.md analysis, create a separate plan.md with the detailed implementation plan (specific file changes, routes, API endpoints, execution order) derived from the task breakdown. Confidence: 0.70

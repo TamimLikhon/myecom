@@ -1,11 +1,9 @@
 'use client';
 
-import { createOfferAction } from '@/actions/offerActions';
-import { fetchAllCategoryAction } from '@/actions/categoryActions';
-import { fetchSubcategoriesByCategoryAction } from '@/actions/subcategoryActions';
+import { apiFetch } from '@/lib/api';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 interface Category {
 	_id: string;
@@ -22,8 +20,6 @@ interface InventoryItem {
 	productName: string;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
-
 export default function CreateOffer() {
 	const formRef = useRef<HTMLFormElement>(null);
 	const successRef = useRef<HTMLParagraphElement>(null);
@@ -32,85 +28,80 @@ export default function CreateOffer() {
 	const [filteredSubcategories, setFilteredSubcategories] = useState<Subcategory[]>([]);
 	const [filteredProducts, setFilteredProducts] = useState<InventoryItem[]>([]);
 	const [selectedCategory, setSelectedCategory] = useState('');
-	const [selectedSubcategory, setSelectedSubcategory] = useState('');
 	const [loadingSubcategories, setLoadingSubcategories] = useState(false);
-	const [loadingProducts, setLoadingProducts] = useState(false);
 
 	useEffect(() => {
-		fetchAllCategoryAction()
-			.then(setCategories)
+		apiFetch<Category[]>('/api/categories/all-categories')
+			.then((res) => { if (res.success && res.data) setCategories(res.data); })
 			.catch(() => setCategories([]));
 	}, []);
 
 	const handleCategoryChange = async (categoryId: string) => {
 		setSelectedCategory(categoryId);
-		setSelectedSubcategory('');
+		setFilteredSubcategories([]);
 		setFilteredProducts([]);
 
-		if (!categoryId) {
-			setFilteredSubcategories([]);
-			return;
-		}
+		if (!categoryId) return;
 
 		setLoadingSubcategories(true);
-		setLoadingProducts(true);
 
 		try {
-			const [subs, productRes] = await Promise.all([
-				fetchSubcategoriesByCategoryAction(categoryId).catch(() => []),
-				fetch(`${API_URL}/api/offers/category/${categoryId}/products`),
+			const [subRes, prodRes] = await Promise.all([
+				apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`),
+				apiFetch<InventoryItem[]>(`/api/offers/category/${categoryId}/products`),
 			]);
-			setFilteredSubcategories(subs);
-
-			if (productRes.ok) {
-				const data = await productRes.json();
-				setFilteredProducts(data.data || []);
-			} else {
-				setFilteredProducts([]);
-			}
+			if (subRes.success && subRes.data) setFilteredSubcategories(subRes.data);
+			if (prodRes.success && prodRes.data) setFilteredProducts(prodRes.data);
 		} catch {
 			setFilteredSubcategories([]);
 			setFilteredProducts([]);
 		} finally {
 			setLoadingSubcategories(false);
-			setLoadingProducts(false);
 		}
 	};
 
 	const handleSubcategoryChange = async (subcategoryId: string) => {
-		setSelectedSubcategory(subcategoryId);
 		setFilteredProducts([]);
 
 		if (subcategoryId) {
-			setLoadingProducts(true);
 			try {
-				const res = await fetch(`${API_URL}/api/offers/subcategory/${subcategoryId}/products`);
-				if (res.ok) {
-					const data = await res.json();
-					setFilteredProducts(data.data || []);
-				} else {
-					setFilteredProducts([]);
-				}
+				const res = await apiFetch<InventoryItem[]>(`/api/offers/subcategory/${subcategoryId}/products`);
+				if (res.success && res.data) setFilteredProducts(res.data);
 			} catch {
 				setFilteredProducts([]);
-			} finally {
-				setLoadingProducts(false);
 			}
 		} else if (selectedCategory) {
-			setLoadingProducts(true);
-			try {
-				const res = await fetch(`${API_URL}/api/offers/category/${selectedCategory}/products`);
-				if (res.ok) {
-					const data = await res.json();
-					setFilteredProducts(data.data || []);
-				} else {
-					setFilteredProducts([]);
-				}
-			} catch {
-				setFilteredProducts([]);
-			} finally {
-				setLoadingProducts(false);
-			}
+			handleCategoryChange(selectedCategory);
+		}
+	};
+
+	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		if (successRef.current) successRef.current.textContent = '';
+		if (failedRef.current) failedRef.current.textContent = '';
+
+		const form = e.currentTarget;
+		const offerName = (form.elements.namedItem('offerName') as HTMLInputElement).value;
+		const discountPercentage = parseFloat((form.elements.namedItem('discountPercentage') as HTMLInputElement).value);
+		const offerstartDate = (form.elements.namedItem('offerstartDate') as HTMLInputElement).value;
+		const offerendDate = (form.elements.namedItem('offerendDate') as HTMLInputElement).value;
+		const categoryId = (form.elements.namedItem('categoryId') as HTMLSelectElement).value || undefined;
+		const subcategoryId = (form.elements.namedItem('subcategoryId') as HTMLSelectElement).value || undefined;
+		const productId = (form.elements.namedItem('productId') as HTMLSelectElement).value || undefined;
+
+		const result = await apiFetch('/api/offers/create-offer', {
+			method: 'POST',
+			body: JSON.stringify({ offerName, discountPercentage, offerstartDate, offerendDate, categoryId, subcategoryId, productId }),
+		});
+
+		if (result.success) {
+			formRef.current?.reset();
+			setSelectedCategory('');
+			setFilteredSubcategories([]);
+			setFilteredProducts([]);
+			if (successRef.current) successRef.current.textContent = 'Created!';
+		} else {
+			if (failedRef.current) failedRef.current.textContent = result.message || 'Create failed';
 		}
 	};
 
@@ -118,22 +109,7 @@ export default function CreateOffer() {
 		<div className='grid place-items-center min-h-screen'>
 			<form
 				ref={formRef}
-				action={async (formData) => {
-					if (successRef.current) successRef.current.textContent = '';
-					if (failedRef.current) failedRef.current.textContent = '';
-
-					const data = await createOfferAction(formData);
-					if (data?.success) {
-						formRef.current?.reset();
-						setSelectedCategory('');
-						setSelectedSubcategory('');
-						setFilteredSubcategories([]);
-						setFilteredProducts([]);
-						if (successRef.current) successRef.current.textContent = 'Created!';
-					} else {
-						if (failedRef.current) failedRef.current.textContent = data?.error ?? '';
-					}
-				}}
+				onSubmit={handleSubmit}
 				className='w-[90%] sm:w-145 shadow-xl p-8 rounded-md flex flex-col gap-3 bg-base-100'>
 				<h2 className='text-white font-bold text-2xl mb-4 self-center'>
 					Create Offer
@@ -211,7 +187,6 @@ export default function CreateOffer() {
 					<select
 						name='subcategoryId'
 						className='select select-bordered w-full'
-						value={selectedSubcategory}
 						onChange={(e) => handleSubcategoryChange(e.target.value)}
 						disabled={!selectedCategory}>
 						<option value=''>
@@ -239,11 +214,7 @@ export default function CreateOffer() {
 						disabled={!selectedCategory}
 						defaultValue=''>
 						<option value=''>
-							{!selectedCategory
-								? 'Select a category first'
-								: loadingProducts
-								? 'Loading products...'
-								: 'None'}
+							{!selectedCategory ? 'Select a category first' : 'None'}
 						</option>
 						{filteredProducts.map((p) => (
 							<option key={p._id} value={p._id}>

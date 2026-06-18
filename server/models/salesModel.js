@@ -10,6 +10,9 @@ const salesSchema = Schema(
 			type: String,
 			required: true,
 		},
+		buyerAddress: {
+			type: String,
+		},
         productId: {
             type: Schema.Types.ObjectId,
             ref: 'Inventory',

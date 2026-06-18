@@ -1,16 +1,10 @@
 'use client';
 
-import {
-	fetchOfferAction,
-	updateOfferAction,
-} from '@/actions/offerActions';
-import { fetchAllCategoryAction } from '@/actions/categoryActions';
-import { fetchAllSubcategoryAction } from '@/actions/subcategoryActions';
-import { fetchAllInventoryAction } from '@/actions/inventoryActions';
+import { apiFetch } from '@/lib/api';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 interface Category {
 	_id: string;
@@ -61,17 +55,18 @@ export default function UpdateOffer() {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const [offer, fetchedCategories, fetchedSubcategories, fetchedProducts] =
+				const [offerRes, catRes, subRes, prodRes] =
 					await Promise.all([
-						fetchOfferAction(offerId),
-						fetchAllCategoryAction(),
-						fetchAllSubcategoryAction(),
-						fetchAllInventoryAction(),
+						apiFetch<any>(`/api/offers/${offerId}`),
+						apiFetch<Category[]>('/api/categories/all-categories'),
+						apiFetch<Subcategory[]>('/api/subcategories/all-subcategories'),
+						apiFetch<InventoryItem[]>('/api/inventory'),
 					]);
-				setCategories(fetchedCategories);
-				setSubcategories(fetchedSubcategories);
-				setProducts(fetchedProducts);
+				if (catRes.success && catRes.data) setCategories(catRes.data);
+				if (subRes.success && subRes.data) setSubcategories(subRes.data);
+				if (prodRes.success && prodRes.data) setProducts(prodRes.data as InventoryItem[]);
 
+				const offer = offerRes.data;
 				const toDateInputValue = (dateStr: string) => {
 					const d = new Date(dateStr);
 					return d.toISOString().split('T')[0];
@@ -80,12 +75,8 @@ export default function UpdateOffer() {
 				setOfferData({
 					offerName: offer?.offerName ?? '',
 					discountPercentage: offer?.discountPercentage ?? '',
-					offerstartDate: offer?.offerstartDate
-						? toDateInputValue(offer.offerstartDate)
-						: '',
-					offerendDate: offer?.offerendDate
-						? toDateInputValue(offer.offerendDate)
-						: '',
+					offerstartDate: offer?.offerstartDate ? toDateInputValue(offer.offerstartDate) : '',
+					offerendDate: offer?.offerendDate ? toDateInputValue(offer.offerendDate) : '',
 					categoryId: offer?.categoryId?._id ?? '',
 					subcategoryId: offer?.subcategoryId?._id ?? '',
 					productId: offer?.productId?._id ?? '',
@@ -103,26 +94,40 @@ export default function UpdateOffer() {
 		}
 	}, [offerId]);
 
+	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		if (successRef.current) successRef.current.textContent = '';
+		if (failedRef.current) failedRef.current.textContent = '';
+
+		const form = e.currentTarget;
+		const offerName = (form.elements.namedItem('offerName') as HTMLInputElement).value;
+		const discountPercentage = parseFloat((form.elements.namedItem('discountPercentage') as HTMLInputElement).value);
+		const offerstartDate = (form.elements.namedItem('offerstartDate') as HTMLInputElement).value;
+		const offerendDate = (form.elements.namedItem('offerendDate') as HTMLInputElement).value;
+		const categoryId = (form.elements.namedItem('categoryId') as HTMLSelectElement).value || undefined;
+		const subcategoryId = (form.elements.namedItem('subcategoryId') as HTMLSelectElement).value || undefined;
+		const productId = (form.elements.namedItem('productId') as HTMLSelectElement).value || undefined;
+
+		const result = await apiFetch(`/api/offers/update-offer/${offerId}`, {
+			method: 'PUT',
+			body: JSON.stringify({ offerName, discountPercentage, offerstartDate, offerendDate, categoryId, subcategoryId, productId }),
+		});
+
+		if (result.success) {
+			if (successRef.current) {
+				successRef.current.textContent = 'Updated successfully!';
+			}
+			router.replace('/admin-controls/offers');
+		} else {
+			if (failedRef.current) failedRef.current.textContent = result.message || 'Update failed';
+		}
+	};
+
 	return (
 		<div className='grid place-items-center min-h-screen'>
 			<form
 				ref={formRef}
-				action={async (formData) => {
-					if (successRef.current) successRef.current.textContent = '';
-					if (failedRef.current) failedRef.current.textContent = '';
-					formData.append('offerId', offerId);
-
-					const data = await updateOfferAction(formData);
-
-					if (data?.success) {
-						if (successRef.current) {
-							successRef.current.textContent = 'Updated successfully!';
-						}
-						router.replace('/admin-controls/offers');
-					} else {
-						if (failedRef.current) failedRef.current.textContent = data?.error ?? '';
-					}
-				}}
+				onSubmit={handleSubmit}
 				className='w-[90%] sm:w-145 shadow-xl p-8 rounded-md flex flex-col gap-3 bg-base-100'>
 				<h2 className='text-white font-bold text-2xl mb-4 self-center'>
 					Update Offer

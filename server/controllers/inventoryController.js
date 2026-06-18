@@ -323,6 +323,21 @@ export async function updateInventory(req, res) {
   }
 }
 
+export async function searchInventory(req, res) {
+	try {
+		const query = req.query.q || '';
+		const result = await Inventory.find({
+			productName: { $regex: query, $options: 'i' },
+		})
+			.select('productName imageUrl price quantity')
+			.limit(10);
+		res.status(200).json({ success: true, data: result });
+	} catch (error) {
+		console.log(error);
+		res.status(500).json({ success: false, message: 'Server error' });
+	}
+}
+
 export async function deleteInventory(req, res) {
   const _id = req.params.id;
   try {

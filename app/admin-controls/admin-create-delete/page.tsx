@@ -1,11 +1,6 @@
 'use client';
 
-import {
-	createAdminAction,
-	deleteAdminAction,
-	fetchAdminAction,
-} from '@/actions/adminActions';
-
+import { apiFetch } from '@/lib/api';
 import Input from '@/components/Input';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
@@ -13,7 +8,7 @@ import Select from '@/components/Select';
 import SubmitButton from '@/components/SubmitButton';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { MdDelete } from 'react-icons/md';
 
 interface Admin {
@@ -28,17 +23,36 @@ export default function page() {
 	const { status, data: session } = useSession();
 	const [adminData, setAdminData] = useState<Admin[]>([]);
 
-	useEffect(() => {
-		const fetchData = async () => {
-			try {
-				const fetchedAdminData = await fetchAdminAction();
-				setAdminData(fetchedAdminData);
-			} catch (error) {
-				console.error(error);
+	const fetchAdmins = async () => {
+		try {
+			const res = await apiFetch<Admin[]>('/api/admin');
+			if (res.success && res.data) {
+				setAdminData(res.data);
 			}
-		};
-		fetchData();
+		} catch (error) {
+			console.error(error);
+		}
+	};
+
+	useEffect(() => {
+		fetchAdmins();
 	}, []);
+
+	const handleCreate = async (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		const form = e.currentTarget;
+		const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+		const role = (form.elements.namedItem('role') as HTMLSelectElement).value;
+
+		const res = await apiFetch('/api/admin/update-role', {
+			method: 'PUT',
+			body: JSON.stringify({ email, role }),
+		});
+
+		if (res.success) {
+			router.push('/admin-controls');
+		}
+	};
 
 	if (status === 'loading') {
 		return <Loader />;
@@ -49,10 +63,7 @@ export default function page() {
 	return (
 		<div className='grid place-items-center min-h-screen'>
 			<form
-				action={async (formData) => {
-					await createAdminAction(formData);
-					router.push('/admin-controls');
-				}}
+				onSubmit={handleCreate}
 				className='shadow-xl w-[90%] sm:w-145 p-8 mt-4 rounded-md flex flex-col gap-3 bg-base-100'>
 				<h2 className='text-white font-bold text-2xl mb-4 self-center'>
 					Create Admin
@@ -88,8 +99,11 @@ export default function page() {
 								className='my-4 flex flex-col bg-base-100 p-4 rounded-lg'>
 								<MdDelete
 									className='self-end text-red-400 cursor-pointer h-6 w-6'
-									onClick={() => {
-										deleteAdminAction(item.email);
+									onClick={async () => {
+										await apiFetch('/api/admin/demote', {
+											method: 'PUT',
+											body: JSON.stringify({ email: item.email }),
+										});
 										router.replace('/admin-controls');
 									}}
 								/>

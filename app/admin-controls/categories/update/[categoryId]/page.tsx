@@ -1,19 +1,17 @@
 'use client';
 
-import {
-	fetchCategoryAction,
-	updateCategoryAction,
-} from '@/actions/categoryActions';
+import { apiFetch } from '@/lib/api';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
-interface CategoryFormData {
+interface CategoryData {
 	name: string;
 	description: string;
+	imageUrl: string;
 }
 
 export default function UpdateCategory() {
@@ -21,23 +19,26 @@ export default function UpdateCategory() {
 	const successRef = useRef<HTMLParagraphElement>(null);
 	const failedRef = useRef<HTMLParagraphElement>(null);
 	const [selectedFile, setSelectedFile] = useState<string | null>(null);
-	const [categoryData, setCategoryData] = useState<CategoryFormData>({
+	const [categoryData, setCategoryData] = useState<CategoryData>({
 		name: '',
 		description: '',
+		imageUrl: '',
 	});
+	const fileRef = useRef<File | null>(null);
 	const router = useRouter();
 	const params = useParams<{ categoryId: string }>();
 	const categoryId = params.categoryId;
+
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const fetchedCategoryData = await fetchCategoryAction(
-					categoryId
-				);
-				setCategoryData({
-					name: fetchedCategoryData?.name ?? '',
-					description: fetchedCategoryData?.description ?? '',
-				});
+				const result = await apiFetch<CategoryData>(`/api/categories/${categoryId}`);
+				if (result.success && result.data) {
+					setCategoryData(result.data);
+					if (result.data.imageUrl) {
+						setSelectedFile(result.data.imageUrl);
+					}
+				}
 			} catch (error) {
 				if (failedRef.current) {
 					failedRef.current.textContent = 'Error fetching Data';
@@ -49,28 +50,57 @@ export default function UpdateCategory() {
 			fetchData();
 		}
 	}, [categoryId]);
+
+	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		if (successRef.current) successRef.current.textContent = '';
+		if (failedRef.current) failedRef.current.textContent = '';
+
+		const form = e.currentTarget;
+		const name = (form.elements.namedItem('name') as HTMLInputElement).value;
+		const description = (form.elements.namedItem('description') as HTMLTextAreaElement).value;
+
+		let imageUrl = categoryData.imageUrl;
+		if (fileRef.current) {
+			const uploadFormData = new FormData();
+			uploadFormData.append('file', fileRef.current);
+			uploadFormData.append('folder', 'categories');
+
+			const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
+				method: 'POST',
+				body: uploadFormData,
+			});
+
+			if (!uploadResult.success) {
+				if (failedRef.current) failedRef.current.textContent = uploadResult.message || 'Upload failed';
+				return;
+			}
+			imageUrl = (uploadResult as any).url as string;
+		}
+
+		const result = await apiFetch(`/api/categories/update-category/${categoryId}`, {
+			method: 'PUT',
+			body: JSON.stringify({ name, description, imageUrl }),
+		});
+
+		if (result.success) {
+			formRef.current?.reset();
+			setSelectedFile(null);
+			fileRef.current = null;
+			if (successRef.current) {
+				successRef.current.textContent = 'Updated successfully!';
+			}
+			router.replace('/admin-controls/categories');
+		} else {
+			if (failedRef.current) failedRef.current.textContent = result.message || 'Update failed';
+		}
+	};
+
 	return (
 		<div className='grid place-items-center min-h-screen'>
 			<form
 				ref={formRef}
-				action={async (formData) => {
-					if (successRef.current) successRef.current.textContent = '';
-					if (failedRef.current) failedRef.current.textContent = '';
-					formData.append('categoryId', categoryId);
-
-					const data = await updateCategoryAction(formData);
-
-					if (data?.success) {
-						formRef.current?.reset();
-						setSelectedFile(null);
-						if (successRef.current) {
-							successRef.current.textContent = 'Updated successfully!';
-						}
-						router.replace('/admin-controls');
-					} else {
-						if (failedRef.current) failedRef.current.textContent = data?.error ?? '';
-					}
-				}}
+				onSubmit={handleSubmit}
 				className='w-[90%] sm:w-145 shadow-xl p-8 rounded-md flex flex-col gap-3 bg-base-100'>
 				<h2 className='text-white font-bold text-2xl mb-4 self-center'>
 					Update Category
@@ -109,6 +139,7 @@ export default function UpdateCategory() {
 					setSelectedFile={setSelectedFile}
 					selectedFile={selectedFile}
 					requiredAttr={false}
+					onFileSelect={(file) => { fileRef.current = file; }}
 				/>
 				<div className='self-center mt-4'>
 					<SubmitButton />

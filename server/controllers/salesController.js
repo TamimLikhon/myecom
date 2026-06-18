@@ -10,6 +10,22 @@ const saleCreateSchema = Joi.object({
 	price: Joi.number().min(0).required(),
 });
 
+const batchCheckoutSchema = Joi.object({
+	buyerName: Joi.string().min(2).max(100).required(),
+	buyernumber: Joi.string().required(),
+	buyerAddress: Joi.string().min(2).max(500).optional().allow(''),
+	items: Joi.array()
+		.items(
+			Joi.object({
+				productId: Joi.string().required(),
+				quantity: Joi.number().min(1).required(),
+				price: Joi.number().min(0).required(),
+			})
+		)
+		.min(1)
+		.required(),
+});
+
 export async function getAllSales(req, res) {
 	try {
 		const sales = await Sales.find()
@@ -60,6 +76,62 @@ export async function createSale(req, res) {
 
 		const result = await Sales.create({ buyerName, buyernumber, productId, quantity, price, checkoutby: req.user.userId });
 		res.status(201).json({ success: true, message: 'Sale created', data: result });
+	} catch (error) {
+		console.log(error);
+		res.status(500).json({ success: false, message: 'Server error' });
+	}
+}
+
+export async function batchCheckout(req, res) {
+	const { buyerName, buyernumber, buyerAddress, items } = req.body;
+	try {
+		const { error } = batchCheckoutSchema.validate({ buyerName, buyernumber, buyerAddress, items });
+		if (error) {
+			return res.status(400).json({ success: false, message: error.details[0].message });
+		}
+
+		const transactionId =
+			Date.now().toString(36) + Math.random().toString(36).substring(2, 8);
+
+		for (const item of items) {
+			const product = await Inventory.findById(item.productId);
+			if (!product) {
+				return res.status(404).json({ success: false, message: `Product not found: ${item.productId}` });
+			}
+			if (product.quantity < item.quantity) {
+				return res.status(400).json({ success: false, message: `Insufficient stock for "${product.productName}"` });
+			}
+
+			await Inventory.findByIdAndUpdate(item.productId, {
+				$inc: { quantity: -item.quantity },
+			});
+
+			await Sales.create({
+				buyerName,
+				buyernumber,
+				buyerAddress,
+				productId: item.productId,
+				quantity: item.quantity,
+				price: item.price,
+				checkoutby: req.user.userId,
+				transactionId,
+			});
+		}
+
+		res.status(201).json({ success: true, transactionId });
+	} catch (error) {
+		console.log(error);
+		res.status(500).json({ success: false, message: 'Server error' });
+	}
+}
+
+export async function getSalesByTransaction(req, res) {
+	const { transactionId } = req.params;
+	try {
+		const sales = await Sales.find({ transactionId })
+			.populate('productId', 'productName imageUrl price')
+			.populate('checkoutby', 'name email');
+		res.status(200).json({ success: true, data: sales });
 	} catch (error) {
 		console.log(error);
 		res.status(500).json({ success: false, message: 'Server error' });

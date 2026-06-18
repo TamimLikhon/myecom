@@ -1,6 +1,6 @@
 'use client';
 
-import { deleteOfferAction } from '@/actions/offerActions';
+import { apiFetch } from '@/lib/api';
 import DeleteConfirmer from '@/components/DeleteConfirmer';
 import Loader from '@/components/Loader';
 import { useSession } from 'next-auth/react';
@@ -30,7 +30,9 @@ export default function DeleteOffer() {
 	return (
 		<DeleteConfirmer
 			ModelType={'Offer'}
-			deleteAction={() => deleteOfferAction(params.offerId)}
+			deleteAction={async () => {
+				await apiFetch(`/api/offers/delete-offer/${params.offerId}`, { method: 'DELETE' });
+			}}
 		/>
 	);
 }

@@ -6,7 +6,7 @@ import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 import ProductSearchSidebar, { CartItem } from '@/components/ProductSearchSidebar';
 import Invoice from '@/components/InvoiceComponent';
-import { saleProductAction, fetchSalesByTransactionAction } from '@/actions/salesActions';
+import { apiFetch } from '@/lib/api';
 
 interface Product {
   _id: string;
@@ -87,26 +87,29 @@ export default function SalesLedger() {
 
     setCheckingOut(true);
     try {
-      const response = await saleProductAction({
-        buyerName,
-        buyernumber: Number(buyerNumber),
-        buyerAddress,
-        items: cart.map((c) => ({
-          productId: c.product._id,
-          quantity: c.quantity,
-          price: c.product.price,
-        })),
+      const response = await apiFetch<{ transactionId: string }>('/api/sales/batch-checkout', {
+        method: 'POST',
+        body: JSON.stringify({
+          buyerName,
+          buyernumber: buyerNumber,
+          buyerAddress,
+          items: cart.map((c) => ({
+            productId: c.product._id,
+            quantity: c.quantity,
+            price: c.product.price,
+          })),
+        }),
       });
 
-      if (response?.success) {
+      if (response.success) {
         setCart([]);
         setBuyerName('');
         setBuyerNumber('');
         setBuyerAddress('');
-        setLastTransactionId(response.transactionId);
+        setLastTransactionId(response.data?.transactionId || '');
         setSuccessMsg('Sale completed successfully!');
       } else {
-        setErrorMsg(response?.error ?? 'Checkout failed');
+        setErrorMsg(response.message || 'Checkout failed');
       }
     } finally {
       setCheckingOut(false);
@@ -115,8 +118,10 @@ export default function SalesLedger() {
 
   const handleViewInvoice = async () => {
     if (!lastTransactionId) return;
-    const sales = await fetchSalesByTransactionAction(lastTransactionId);
-    setInvoiceSales(sales);
+    const res = await apiFetch<any[]>(`/api/sales/transaction/${lastTransactionId}`);
+    if (res.success && res.data) {
+      setInvoiceSales(res.data);
+    }
   };
 
   const subtotal = cart.reduce((sum, c) => sum + c.product.price * c.quantity, 0);
@@ -169,7 +174,7 @@ export default function SalesLedger() {
                       <span className='label-text'>Buyer Phone</span>
                     </div>
                     <input
-                      type='number'
+                      type='text'
                       className='input input-bordered bg-slate-700 text-white w-full'
                       placeholder='+1234567890'
                       required

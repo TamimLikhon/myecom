@@ -1,12 +1,11 @@
 'use client';
 
-import { createSubcategoryAction } from '@/actions/subcategoryActions';
-import { fetchAllCategoryAction } from '@/actions/categoryActions';
+import { apiFetch } from '@/lib/api';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 interface Category {
 	_id: string;
@@ -19,28 +18,63 @@ export default function CreateSubcategory() {
 	const failedRef = useRef<HTMLParagraphElement>(null);
 	const [selectedFile, setSelectedFile] = useState<string | null>(null);
 	const [categories, setCategories] = useState<Category[]>([]);
+	const fileRef = useRef<File | null>(null);
 
 	useEffect(() => {
-		fetchAllCategoryAction().then(setCategories).catch(console.error);
+		apiFetch<Category[]>('/api/categories/all-categories').then((res) => {
+			if (res.success && res.data) setCategories(res.data);
+		}).catch(console.error);
 	}, []);
+
+	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		if (successRef.current) successRef.current.textContent = '';
+		if (failedRef.current) failedRef.current.textContent = '';
+
+		const form = e.currentTarget;
+		const categoryId = (form.elements.namedItem('categoryId') as HTMLSelectElement).value;
+		const name = (form.elements.namedItem('name') as HTMLInputElement).value;
+		const description = (form.elements.namedItem('description') as HTMLTextAreaElement).value;
+
+		if (!fileRef.current) {
+			if (failedRef.current) failedRef.current.textContent = 'Image is required';
+			return;
+		}
+
+		const uploadFormData = new FormData();
+		uploadFormData.append('file', fileRef.current);
+		uploadFormData.append('folder', 'subcategories');
+
+		const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
+			method: 'POST',
+			body: uploadFormData,
+		});
+
+		if (!uploadResult.success) {
+			if (failedRef.current) failedRef.current.textContent = uploadResult.message || 'Upload failed';
+			return;
+		}
+
+		const result = await apiFetch('/api/subcategories/create-subcategory', {
+			method: 'POST',
+			body: JSON.stringify({ categoryId, name, description, imageUrl: (uploadResult as any).url }),
+		});
+
+		if (result.success) {
+			formRef.current?.reset();
+			setSelectedFile(null);
+			fileRef.current = null;
+			if (successRef.current) successRef.current.textContent = 'Created!';
+		} else {
+			if (failedRef.current) failedRef.current.textContent = result.message || 'Create failed';
+		}
+	};
 
 	return (
 		<div className='grid place-items-center min-h-screen'>
 			<form
 				ref={formRef}
-				action={async (formData) => {
-					if (successRef.current) successRef.current.textContent = '';
-					if (failedRef.current) failedRef.current.textContent = '';
-
-					const data = await createSubcategoryAction(formData);
-					if (data?.success) {
-						formRef.current?.reset();
-						setSelectedFile(null);
-						if (successRef.current) successRef.current.textContent = 'Created!';
-					} else {
-						if (failedRef.current) failedRef.current.textContent = data?.error ?? '';
-					}
-				}}
+				onSubmit={handleSubmit}
 				className='w-[90%] sm:w-145 shadow-xl p-8 rounded-md flex flex-col gap-3 bg-base-100'>
 				<h2 className='text-white font-bold text-2xl mb-4 self-center'>
 					Create Subcategory
@@ -90,6 +124,7 @@ export default function CreateSubcategory() {
 					setSelectedFile={setSelectedFile}
 					selectedFile={selectedFile}
 					requiredAttr={true}
+					onFileSelect={(file) => { fileRef.current = file; }}
 				/>
 				<div className='self-center mt-4'>
 					<SubmitButton />

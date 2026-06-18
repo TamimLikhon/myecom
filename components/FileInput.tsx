@@ -1,13 +1,15 @@
 'use client';
 
 import { MdCloudUpload } from 'react-icons/md';
-import type { ChangeEvent, Dispatch, SetStateAction } from 'react';
+import { ChangeEvent, RefObject } from 'react';
 
 interface Props {
 	nameAttr: string;
 	requiredAttr: boolean;
-	selectedFile: any;
-	setSelectedFile: any;
+	selectedFile: string | null;
+	setSelectedFile: (preview: string | null) => void;
+	onFileSelect?: (file: File | null) => void;
+	fileRef?: RefObject<HTMLInputElement | null>;
 }
 
 export default function FileInput({
@@ -15,6 +17,8 @@ export default function FileInput({
 	requiredAttr = false,
 	selectedFile,
 	setSelectedFile,
+	onFileSelect,
+	fileRef,
 }: Props) {
 	const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0];
@@ -26,11 +30,13 @@ export default function FileInput({
 					setSelectedFile(e.target?.result?.toString() ?? null);
 				};
 				reader.readAsDataURL(file);
+				onFileSelect?.(file);
 			} else {
 				alert('Please select a valid image');
 			}
 		} else {
 			setSelectedFile(null);
+			onFileSelect?.(null);
 		}
 	};
 
@@ -62,6 +68,7 @@ export default function FileInput({
 					required={requiredAttr}
 					accept='image/png, image/jpeg'
 					name={nameAttr}
+					ref={fileRef}
 					onChange={handleFileChange}
 				/>
 			</label>

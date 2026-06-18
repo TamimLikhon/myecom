@@ -26,6 +26,8 @@ import compareRouter from './routers/compareRouter.js';
 import subcategoryRouter from './routers/subcategoryRouter.js';
 import offerRouter from './routers/offerRouter.js';
 import trendingRouter from './routers/trendingRouter.js';
+import adminRouter from './routers/adminRouter.js';
+import uploadRouter from './routers/uploadRouter.js';
 
 const app = express();
 app.use(cors());
@@ -53,6 +55,8 @@ app.use('/api/compare', compareRouter);
 app.use('/api/subcategories', subcategoryRouter);
 app.use('/api/offers', offerRouter);
 app.use('/api/trending', trendingRouter);
+app.use('/api/admin', adminRouter);
+app.use('/api/upload', uploadRouter);
 app.get('/', (req, res) => {
 	res.json({ message: 'Hello from the server' });
 });

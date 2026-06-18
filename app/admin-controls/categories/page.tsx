@@ -1,16 +1,16 @@
 'use client';
-import { fetchAllCategoryAction } from '@/actions/categoryActions';
+import { apiFetch } from '@/lib/api';
 import CategoryCard from '@/components/CategoryCard';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import  { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Category {
 	_id: string;
 	name: string;
-	thumbnailURL: string;
+	imageUrl: string;
 	description: string;
 }
 
@@ -24,8 +24,10 @@ export default function Categories() {
 		const fetchCategories = async () => {
 			setLoading(true);
 			try {
-				const fetchedCategoryData = await fetchAllCategoryAction();
-				setCategories(fetchedCategoryData);
+				const result = await apiFetch<Category[]>('/api/categories/all-categories');
+				if (result.success && result.data) {
+					setCategories(result.data);
+				}
 				setLoading(false);
 			} catch (error) {
 				console.log(error);
@@ -39,7 +41,7 @@ export default function Categories() {
 		return <Loader />;
 	}
 	if (categories.length < 1) {
-		<MsgShower msg={'No categories available!'} />;
+		return <MsgShower msg={'No categories available!'} />;
 	}
 	return (
 		<div>

@@ -1,5 +1,5 @@
 'use client';
-import { fetchAllSubcategoryAction } from '@/actions/subcategoryActions';
+import { apiFetch } from '@/lib/api';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 import { useSession } from 'next-auth/react';
@@ -28,8 +28,10 @@ export default function Subcategories() {
 		const fetchData = async () => {
 			setLoading(true);
 			try {
-				const data = await fetchAllSubcategoryAction();
-				setSubcategories(data);
+				const result = await apiFetch<Subcategory[]>('/api/subcategories/all-subcategories');
+				if (result.success && result.data) {
+					setSubcategories(result.data);
+				}
 			} catch (error) {
 				console.log(error);
 			} finally {

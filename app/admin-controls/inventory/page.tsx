@@ -15,13 +15,7 @@ import Link from 'next/link';
 import {
   FaBox, FaPlus, FaEdit, FaTrash, FaTimes, FaChevronDown, FaChevronUp,
 } from 'react-icons/fa';
-import { fetchAllCategoryAction } from '@/actions/categoryActions';
-import { fetchSubcategoriesByCategoryAction } from '@/actions/subcategoryActions';
-import {
-  createInventoryAction,
-  fetchAllInventoryAction,
-  deleteInventoryAction,
-} from '@/actions/inventoryActions';
+import { apiFetch } from '@/lib/api';
 
 interface Category {
   _id: string;
@@ -34,6 +28,15 @@ interface Subcategory {
   categoryId: string;
 }
 
+async function uploadFile(file: File, folder: string): Promise<string> {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('folder', folder);
+  const res = await apiFetch<{ url: string }>('/api/upload', { method: 'POST', body: fd });
+  if (!res.success) throw new Error(res.message || 'Upload failed');
+  return (res as any).url as string;
+}
+
 export default function InventoryPage() {
   const { status, data: session } = useSession();
   const [inventory, setInventory] = useState<any[]>([]);
@@ -43,26 +46,36 @@ export default function InventoryPage() {
   const [showForm, setShowForm] = useState(false);
   const [addContent, setAddContent] = useState('');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const [addFile, setAddFile] = useState<File | null>(null);
   const [specifications, setSpecifications] = useState<{ name: string; value: string }[]>([]);
   const [hasVariants, setHasVariants] = useState(false);
   const [variantRows, setVariantRows] = useState<VariantEntry[]>([]);
-
   const [expandedVariants, setExpandedVariants] = useState<Record<string, boolean>>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLParagraphElement>(null);
   const failedRef = useRef<HTMLParagraphElement>(null);
 
+  const refreshInventory = async () => {
+    try {
+      const res = await apiFetch<any[]>('/api/inventory');
+      if (res.success && res.data) setInventory(res.data);
+    } catch (e) {
+      console.log(e);
+    }
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [invData, catData] = await Promise.all([
-          fetchAllInventoryAction(),
-          fetchAllCategoryAction(),
+        const [invRes, catRes] = await Promise.all([
+          apiFetch<any[]>('/api/inventory'),
+          apiFetch<Category[]>('/api/categories/all-categories'),
         ]);
-        setInventory(invData);
-        setCategories(catData);
+        if (invRes.success && invRes.data) setInventory(invRes.data);
+        if (catRes.success && catRes.data) setCategories(catRes.data);
       } catch (error) {
         console.log(error);
       } finally {
@@ -71,15 +84,6 @@ export default function InventoryPage() {
     };
     fetchData();
   }, []);
-
-  const refreshInventory = async () => {
-    try {
-      const data = await fetchAllInventoryAction();
-      setInventory(data);
-    } catch (e) {
-      console.log(e);
-    }
-  };
 
   if (status === 'loading') {
     return <Loader />;
@@ -90,8 +94,9 @@ export default function InventoryPage() {
 
   const handleAddCategoryChange = async (categoryId: string) => {
     if (categoryId) {
-      const subs = await fetchSubcategoriesByCategoryAction(categoryId);
-      setAddSubcategories(subs);
+      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`);
+      if (res.success && res.data) setAddSubcategories(res.data);
+      else setAddSubcategories([]);
     } else {
       setAddSubcategories([]);
     }
@@ -102,12 +107,86 @@ export default function InventoryPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const data = await deleteInventoryAction(id);
-    if (data?.success) {
+    const res = await apiFetch(`/api/inventory/delete/${id}`, { method: 'DELETE' });
+    if (res.success) {
       setInventory((prev) => prev.filter((item) => item._id !== id));
       if (successRef.current) successRef.current.textContent = 'Deleted successfully!';
     } else {
-      if (failedRef.current) failedRef.current.textContent = data?.error ?? 'Delete failed';
+      if (failedRef.current) failedRef.current.textContent = res.message || 'Delete failed';
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (successRef.current) successRef.current.textContent = '';
+    if (failedRef.current) failedRef.current.textContent = '';
+    setSubmitting(true);
+
+    const form = e.currentTarget;
+    const productName = (form.elements.namedItem('productName') as HTMLInputElement).value;
+    const categoryVal = (form.elements.namedItem('category') as HTMLSelectElement).value;
+    const subcategoryVal = (form.elements.namedItem('subcategory') as HTMLSelectElement).value || '';
+    const priceVal = hasVariants ? 0 : parseFloat((form.elements.namedItem('price') as HTMLInputElement)?.value || '0');
+    const quantityVal = hasVariants ? 0 : parseInt((form.elements.namedItem('quantity') as HTMLInputElement)?.value || '0');
+
+    try {
+      let parentImageUrl = '';
+      if (addFile) {
+        parentImageUrl = await uploadFile(addFile, 'inventory');
+      }
+
+      const variantPromises = variantRows.map(async (row) => {
+        let vUrl = parentImageUrl;
+        if (row.imageFile) {
+          vUrl = await uploadFile(row.imageFile, 'inventory');
+        }
+        return {
+          name: row.name,
+          color: row.color,
+          storage: row.storage,
+          price: row.price,
+          quantity: row.quantity,
+          imageUrl: vUrl,
+          message: row.message,
+        };
+      });
+      const variants = await Promise.all(variantPromises);
+
+      const res = await apiFetch('/api/inventory/create', {
+        method: 'POST',
+        body: JSON.stringify({
+          productName,
+          description: addContent,
+          price: priceVal,
+          quantity: quantityVal,
+          category: categoryVal,
+          subcategory: subcategoryVal,
+          imageUrl: parentImageUrl || (variants.length > 0 ? variants[0].imageUrl : ''),
+          variantstatus: hasVariants && variants.length > 0,
+          specifications,
+          variants,
+        }),
+      });
+
+      if (res.success) {
+        formRef.current?.reset();
+        setSelectedFile(null);
+        setAddFile(null);
+        setAddContent('');
+        setAddSubcategories([]);
+        setSpecifications([]);
+        setHasVariants(false);
+        setVariantRows([]);
+        setShowForm(false);
+        if (successRef.current) successRef.current.textContent = 'Product added!';
+        await refreshInventory();
+      } else {
+        if (failedRef.current) failedRef.current.textContent = res.message || 'Create failed';
+      }
+    } catch (err: any) {
+      if (failedRef.current) failedRef.current.textContent = err.message || 'Create failed';
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -116,7 +195,6 @@ export default function InventoryPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-primary/10">
@@ -138,18 +216,13 @@ export default function InventoryPage() {
           }}
           className="btn btn-primary rounded-xl gap-2 px-6 h-12 min-h-0 font-medium text-sm shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all duration-200">
           {showForm ? (
-            <>
-              <FaTimes className="w-4 h-4" /> Cancel
-            </>
+            <><FaTimes className="w-4 h-4" /> Cancel</>
           ) : (
-            <>
-              <FaPlus className="w-4 h-4" /> Add Product
-            </>
+            <><FaPlus className="w-4 h-4" /> Add Product</>
           )}
         </button>
       </div>
 
-      {/* Add Product Form */}
       {showForm && (
         <div className="card bg-base-100 border border-base-content/10 shadow-xl rounded-2xl overflow-hidden">
           <div className="card-body p-0">
@@ -160,49 +233,7 @@ export default function InventoryPage() {
               <h3 className="font-semibold text-white text-lg">Add New Product</h3>
             </div>
 
-            <form
-              ref={formRef}
-              action={async (formData) => {
-                if (successRef.current) successRef.current.textContent = '';
-                if (failedRef.current) failedRef.current.textContent = '';
-
-                formData.append('description', addContent);
-                formData.append('specifications', JSON.stringify(specifications));
-                formData.append('variantstatus', String(hasVariants));
-
-                if (hasVariants) {
-                  formData.append('variantCount', String(variantRows.length));
-                  variantRows.forEach((row, i) => {
-                    formData.append(`variantName_${i}`, row.name);
-                    formData.append(`variantColor_${i}`, row.color);
-                    formData.append(`variantStorage_${i}`, row.storage);
-                    formData.append(`variantPrice_${i}`, String(row.price));
-                    formData.append(`variantQty_${i}`, String(row.quantity));
-                    formData.append(`variantMsg_${i}`, row.message);
-                    if (row.imageFile) {
-                      formData.append(`variantImage_${i}`, row.imageFile);
-                    }
-                  });
-                }
-
-                const response = await createInventoryAction(formData);
-                if (response?.success) {
-                  formRef.current?.reset();
-                  setSelectedFile(null);
-                  setAddContent('');
-                  setAddSubcategories([]);
-                  setSpecifications([]);
-                  setHasVariants(false);
-                  setVariantRows([]);
-                  setShowForm(false);
-                  if (successRef.current) successRef.current.textContent = 'Product added!';
-                  await refreshInventory();
-                } else {
-                  if (failedRef.current) failedRef.current.textContent = response?.error ?? '';
-                }
-              }}
-              className="p-6 space-y-5">
-              {/* Row 1: Product Name */}
+            <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-5">
               <div className={`grid grid-cols-1 ${hasVariants ? '' : 'lg:grid-cols-2'} gap-5`}>
                 <label className={`form-control gap-2 ${hasVariants ? 'lg:col-span-2' : ''}`}>
                   <span className="text-sm font-medium text-base-content/80">Product Name <span className="text-error">*</span></span>
@@ -211,12 +242,11 @@ export default function InventoryPage() {
                 {!hasVariants && (
                   <label className="form-control gap-2">
                     <span className="text-sm font-medium text-base-content/80">Product Image</span>
-                    <FileInput nameAttr="imageUrl" requiredAttr={false} selectedFile={selectedFile} setSelectedFile={setSelectedFile} />
+                    <FileInput nameAttr="imageUrl" requiredAttr={false} selectedFile={selectedFile} setSelectedFile={setSelectedFile} onFileSelect={(f) => setAddFile(f)} />
                   </label>
                 )}
               </div>
 
-              {/* Row 2: Category + Subcategory */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <label className="form-control gap-2">
                   <span className="text-sm font-medium text-base-content/80">Category <span className="text-error">*</span></span>
@@ -238,7 +268,6 @@ export default function InventoryPage() {
                 </label>
               </div>
 
-              {/* Price & Quantity — only show when no variants */}
               {!hasVariants && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <label className="form-control gap-2">
@@ -255,34 +284,18 @@ export default function InventoryPage() {
                 </div>
               )}
 
-              {/* Variant Toggle */}
               <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-primary checkbox-sm"
-                  checked={hasVariants}
-                  onChange={(e) => {
-                    setHasVariants(e.target.checked);
-                    if (!e.target.checked) setVariantRows([]);
-                  }}
-                />
-                <span className="text-sm text-base-content/70">
-                  Has variants <span className="text-base-content/40">(colors, storage, different prices)</span>
-                </span>
+                <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={hasVariants} onChange={(e) => { setHasVariants(e.target.checked); if (!e.target.checked) setVariantRows([]); }} />
+                <span className="text-sm text-base-content/70">Has variants <span className="text-base-content/40">(colors, storage, different prices)</span></span>
               </label>
 
-              {/* Variants Section */}
-              {hasVariants && (
-                <VariantEditor variants={variantRows} onChange={setVariantRows} />
-              )}
+              {hasVariants && <VariantEditor variants={variantRows} onChange={setVariantRows} />}
 
-              {/* Specifications */}
               <div>
                 <span className="text-sm font-medium text-base-content/80 block mb-3">Specifications</span>
                 <SpecificationsEditor specs={specifications} onChange={setSpecifications} />
               </div>
 
-              {/* Full Description */}
               <div>
                 <span className="text-sm font-medium text-base-content/80 block mb-2">Description</span>
                 <TipTap content={addContent} onChange={setAddContent} description="Full product description" />
@@ -296,11 +309,9 @@ export default function InventoryPage() {
         </div>
       )}
 
-      {/* Status Messages */}
       <p ref={successRef} className="text-center font-medium text-success/90" />
       <p ref={failedRef} className="text-center font-medium text-error/90" />
 
-      {/* Inventory Table */}
       {inventory.length < 1 ? (
         <div className="card bg-base-100 border border-base-content/10 rounded-2xl shadow-sm">
           <div className="card-body py-16">
@@ -372,99 +383,52 @@ export default function InventoryPage() {
                             )}
                           </div>
                         </td>
-                        <td className="py-3">
-                          <span className="font-medium text-sm text-base-content">{item.productName}</span>
-                        </td>
+                        <td className="py-3"><span className="font-medium text-sm text-base-content">{item.productName}</span></td>
                         <td className="py-3 hidden md:table-cell">
-                          <span className="badge badge-ghost rounded-lg text-xs font-medium">
-                            {item.category?.name || item.category || '—'}
-                          </span>
+                          <span className="badge badge-ghost rounded-lg text-xs font-medium">{item.category?.name || item.category || '—'}</span>
                         </td>
                         <td className="py-3 hidden lg:table-cell">
-                          <span className="text-sm text-base-content/70">
-                            {item.subcategory?.name || item.subcategory || '—'}
-                          </span>
+                          <span className="text-sm text-base-content/70">{item.subcategory?.name || item.subcategory || '—'}</span>
                         </td>
-                        <td className="py-3">
-                          {renderPrice()}
-                        </td>
+                        <td className="py-3">{renderPrice()}</td>
                         <td className="py-3">
                           {hasVariantList ? (
-                            <button
-                              className={`badge rounded-lg text-xs font-semibold cursor-pointer hover:opacity-80 ${
-                                Number(displayQty) > 10 ? 'badge-success' : Number(displayQty) > 0 ? 'badge-warning' : 'badge-error'
-                              }`}
-                              title={`${variantList.length} variants · ${displayQty} total units`}
-                              onClick={() => toggleVariants(item._id)}
-                            >
+                            <button className={`badge rounded-lg text-xs font-semibold cursor-pointer hover:opacity-80 ${Number(displayQty) > 10 ? 'badge-success' : Number(displayQty) > 0 ? 'badge-warning' : 'badge-error'}`} title={`${variantList.length} variants · ${displayQty} total units`} onClick={() => toggleVariants(item._id)}>
                               {displayQty > 0 ? displayQty : 'Out'}
                               <span className="ml-0.5 opacity-60">({variantList.length})</span>
-                              {isExpanded ? (
-                                <FaChevronUp className="w-2.5 h-2.5 ml-0.5 inline" />
-                              ) : (
-                                <FaChevronDown className="w-2.5 h-2.5 ml-0.5 inline" />
-                              )}
+                              {isExpanded ? <FaChevronUp className="w-2.5 h-2.5 ml-0.5 inline" /> : <FaChevronDown className="w-2.5 h-2.5 ml-0.5 inline" />}
                             </button>
                           ) : (
-                            <span className={`badge rounded-lg text-xs font-semibold ${
-                              Number(displayQty) > 10 ? 'badge-success' : Number(displayQty) > 0 ? 'badge-warning' : 'badge-error'
-                            }`}>
-                              {displayQty > 0 ? displayQty : 'Out'}
-                            </span>
+                            <span className={`badge rounded-lg text-xs font-semibold ${Number(displayQty) > 10 ? 'badge-success' : Number(displayQty) > 0 ? 'badge-warning' : 'badge-error'}`}>{displayQty > 0 ? displayQty : 'Out'}</span>
                           )}
                         </td>
                         <td className="py-3">
-                          {hasVariantList ? (
-                            <span className="badge badge-primary badge-outline rounded-lg text-xs">Variants</span>
-                          ) : (
-                            <span className="text-xs text-base-content/30">—</span>
-                          )}
+                          {hasVariantList ? <span className="badge badge-primary badge-outline rounded-lg text-xs">Variants</span> : <span className="text-xs text-base-content/30">—</span>}
                         </td>
                         <td className="py-3">
                           <div className="flex gap-1.5">
                             {hasVariantList && (
-                              <button
-                                className="btn btn-sm btn-ghost rounded-lg gap-1"
-                                onClick={() => toggleVariants(item._id)}
-                              >
-                                {isExpanded ? (
-                                  <FaChevronUp className="w-3 h-3" />
-                                ) : (
-                                  <FaChevronDown className="w-3 h-3" />
-                                )}
-                                Variants
-                                <span className="badge badge-xs ml-0.5">{variantList.length}</span>
+                              <button className="btn btn-sm btn-ghost rounded-lg gap-1" onClick={() => toggleVariants(item._id)}>
+                                {isExpanded ? <FaChevronUp className="w-3 h-3" /> : <FaChevronDown className="w-3 h-3" />}
+                                Variants <span className="badge badge-xs ml-0.5">{variantList.length}</span>
                               </button>
                             )}
-                            <Link
-                              href={`/admin-controls/inventory/${item._id}`}
-                              className="btn btn-sm btn-primary btn-outline rounded-lg gap-1.5"
-                            >
+                            <Link href={`/admin-controls/inventory/${item._id}`} className="btn btn-sm btn-primary btn-outline rounded-lg gap-1.5">
                               <FaEdit className="w-3 h-3" /> Edit
                             </Link>
-                            <button
-                              className="btn btn-sm btn-error btn-outline rounded-lg"
-                              onClick={() => handleDelete(item._id)}
-                            >
+                            <button className="btn btn-sm btn-error btn-outline rounded-lg" onClick={() => handleDelete(item._id)}>
                               <FaTrash className="w-3 h-3" />
                             </button>
                           </div>
                         </td>
                       </tr>
-
-                      {/* Inline Variant Expansion */}
                       {isExpanded && hasVariantList && (
                         <tr className="border-b border-base-content/5">
                           <td colSpan={8} className="p-0">
                             <div className="bg-base-300/30 px-4 py-3 space-y-2">
                               <div className="flex items-center justify-between">
-                                <span className="text-sm font-semibold text-base-content/70">
-                                  Variants ({variantList.length})
-                                </span>
-                                <Link
-                                  href={`/admin-controls/inventory/${item._id}`}
-                                  className="btn btn-xs btn-primary btn-outline rounded-lg gap-1"
-                                >
+                                <span className="text-sm font-semibold text-base-content/70">Variants ({variantList.length})</span>
+                                <Link href={`/admin-controls/inventory/${item._id}`} className="btn btn-xs btn-primary btn-outline rounded-lg gap-1">
                                   <FaEdit className="w-3 h-3" /> Manage Variants
                                 </Link>
                               </div>
@@ -487,11 +451,7 @@ export default function InventoryPage() {
                                         <td className="py-1.5 px-2 text-xs text-base-content/80">{v.storage || '—'}</td>
                                         <td className="py-1.5 px-2 text-xs font-semibold text-success">${Number(v.price || 0).toFixed(2)}</td>
                                         <td className="py-1.5 px-2">
-                                          <span className={`badge badge-xs rounded text-xs ${
-                                            Number(v.quantity) > 10 ? 'badge-success' : Number(v.quantity) > 0 ? 'badge-warning' : 'badge-error'
-                                          }`}>
-                                            {v.quantity > 0 ? v.quantity : 'OOS'}
-                                          </span>
+                                          <span className={`badge badge-xs rounded text-xs ${Number(v.quantity) > 10 ? 'badge-success' : Number(v.quantity) > 0 ? 'badge-warning' : 'badge-error'}`}>{v.quantity > 0 ? v.quantity : 'OOS'}</span>
                                         </td>
                                       </tr>
                                     ))}

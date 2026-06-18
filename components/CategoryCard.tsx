@@ -7,19 +7,19 @@ interface Props {
 interface Category {
 	_id: string;
 	name: string;
-	thumbnailURL: string;
+	imageUrl: string;
 	description: string;
 }
 export default function CategoryCard({ category }: Props) {
 	const router = useRouter();
 	return (
 		<div className='card md:w-96 w-full bg-slate-800 shadow-xl'>
-			{category?.thumbnailURL && (
+			{category?.imageUrl && (
 				<figure>
 					<Image
 						width={600}
 						height={600}
-						src={category?.thumbnailURL}
+						src={category?.imageUrl}
 						alt={category?.name}
 						className='object-cover h-48 w-full'
 					/>
