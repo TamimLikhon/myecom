@@ -1,137 +1,97 @@
 import { Schema, model, models } from "mongoose";
 
-interface IColorImage {
-  color: string;
-  urls: string[];
-}
-
 interface IInventory {
   productName: string;
-  slug: string;
+  slug?: string;
   description: string;
-  shortDescription: string;
-  imageUrl: string;
-  model: string;
-  price: number;
-  quantity: number;
   category: Schema.Types.ObjectId;
   subcategory?: Schema.Types.ObjectId;
+  price: number;
+  quantity: number;
   updatedBy: Schema.Types.ObjectId;
-  parentProduct?: Schema.Types.ObjectId;
-  isParent: boolean;
-  variationAttributes: Record<string, string>;
+  variantstatus: boolean;
+  imageUrl: string;
   specifications: { name: string; value: string }[];
-  colorImages: IColorImage[];
-  regions: string[];
-  storages: string[];
+  variants?: {
+    name: string;
+    price: number;
+    quantity: number;
+    imageUrl: string;
+    storage: string;
+    color: string;
+    message: string;
+  }[];
 }
 
-const specificationSchema = new Schema(
-  {
-    name: { type: String, required: true },
-    value: { type: String, required: true },
-  },
-  { _id: false }
-);
-
-const colorImageSchema = new Schema(
-  {
-    color: { type: String, required: true },
-    urls: { type: [String], default: [] },
-  },
-  { _id: false }
-);
-
 const inventorySchema = new Schema<IInventory>(
-  {
-    productName: {
-      type: String,
-      required: true,
-      trim: true,
+    {
+      productName: {
+        type: String,
+        required: true,
+        trim: true,
+      },
+      slug: {
+        type: String,
+        unique: true,
+        index: true,
+      },
+      description: {
+        type: String,
+        default: '',
+      },
+      category: {
+        type: Schema.Types.ObjectId,
+        ref: 'Category',
+        required: true,
+      },
+      subcategory: {
+        type: Schema.Types.ObjectId,
+        ref: 'Subcategory',
+      },
+      price: {
+        type: Number
+      },
+      quantity: {
+        type: Number,
+      },
+      updatedBy: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        required: true,
+      },
+      imageUrl: {
+        type: String,
+      },
+      variantstatus: {
+        type: Boolean,
+        default: false,
+      },
+      specifications: [
+        {
+          name: String,
+          value: String,
+        },
+      ],
+    variants: [
+        {
+          name: String,
+          price: Number,
+          quantity: Number,
+          imageUrl: String,
+          storage: String,
+          color: String,
+          message: String,
+        },
+      ]
     },
-    slug: {
-      type: String,
-      unique: true,
-      sparse: true,
-      index: true,
-    },
-    description: {
-      type: String,
-      default: '',
-    },
-    shortDescription: {
-      type: String,
-      default: '',
-    },
-    imageUrl: {
-      type: String,
-    },
-    model: {
-      type: String,
-      default: '',
-    },
-    price: {
-      type: Number,
-      required: true,
-    },
-    quantity: {
-      type: Number,
-      required: true,
-    },
-    category: {
-      type: Schema.Types.ObjectId,
-      ref: 'Category',
-      required: true,
-    },
-    subcategory: {
-      type: Schema.Types.ObjectId,
-      ref: 'Subcategory',
-    },
-    updatedBy: {
-      type: Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-    },
-    parentProduct: {
-      type: Schema.Types.ObjectId,
-      ref: 'Inventory',
-      default: null,
-      index: true,
-    },
-    isParent: {
-      type: Boolean,
-      default: false,
-    },
-    variationAttributes: {
-      type: Map,
-      of: String,
-      default: {},
-    },
-    specifications: {
-      type: [specificationSchema],
-      default: [],
-    },
-    colorImages: {
-      type: [colorImageSchema],
-      default: [],
-    },
-    regions: {
-      type: [String],
-      default: [],
-    },
-    storages: {
-      type: [String],
-      default: [],
-    },
-  },
-  {
-    timestamps: true,
-  }
+    {
+      timestamps: true,
+    }
+
 );
 
 inventorySchema.pre('save', async function () {
-  if (!this.isParent && this.parentProduct) return;
-  if (this.isModified('productName') || this.isModified('isParent')) {
+  if (this.isModified('productName')) {
     this.slug = this.productName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')

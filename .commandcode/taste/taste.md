@@ -16,3 +16,11 @@
 # react
 - Never call URL.createObjectURL() during render — move blob URL creation into useEffect with proper cleanup to avoid cascading re-renders that reset uncontrolled form inputs. Confidence: 0.70
 
+# model
+- Don't add model fields the user didn't explicitly request — only add fields that are part of the user's stated requirements. Confidence: 0.80
+
+# validation
+- When validating Mongoose subdocument arrays with Joi, strip `_id` fields before validation or use `.unknown(true)` — Mongoose auto-adds `_id` to subdocuments, and Joi rejects unknown keys by default. Confidence: 0.70
+
+# javascript
+- Server-side code in /server/ is plain JavaScript (.js) — do not use TypeScript type annotations (e.g., `: any`, `: number`) in .js files as they cause SyntaxError crashes. Confidence: 0.82

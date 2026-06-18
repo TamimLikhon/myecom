@@ -65,6 +65,18 @@ export async function getTrendingProducts(req, res) {
 
 		scored.sort((a, b) => b.trendingScore - a.trendingScore);
 
+		for (const product of scored) {
+			if (product.isParent) {
+				const variantAgg = await Inventory.aggregate([
+					{ $match: { parentProduct: product._id } },
+					{ $group: { _id: null, minPrice: { $min: '$price' }, maxPrice: { $max: '$price' }, count: { $sum: 1 } } },
+				]);
+				product.variantMinPrice = variantAgg[0]?.minPrice ?? product.price;
+				product.variantMaxPrice = variantAgg[0]?.maxPrice ?? product.price;
+				product.variantCount = variantAgg[0]?.count ?? 0;
+			}
+		}
+
 		res.status(200).json({ success: true, data: scored });
 	} catch (error) {
 		console.log(error);

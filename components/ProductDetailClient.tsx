@@ -9,11 +9,11 @@ import SpecificationsTable from '@/components/SpecificationsTable';
 
 interface Variant {
   _id: string;
-  productName: string;
+  productName?: string;
   price: number;
   quantity: number;
   imageUrl: string;
-  variationAttributes: Record<string, string>;
+  variationAttributes?: Record<string, string>;
   activeOffer?: { discountPercentage: number };
 }
 
@@ -58,17 +58,26 @@ export default function ProductDetailClient({ parent, variants }: Props) {
   const [selectedStorage, setSelectedStorage] = useState<string>('');
   const [selectedRegion, setSelectedRegion] = useState<string>('');
   const [activeTab, setActiveTab] = useState<Tab>('description');
+  const [hasMismatch, setHasMismatch] = useState(false);
 
-  const activeProductId = selectedVariant?._id || parent._id;
+  const activeProductId = parent._id;
   const basePrice = selectedVariant?.price ?? parent.price;
+  const defaultImage =
+    variants.length > 0 ? (variants[0].imageUrl || parent.imageUrl) : parent.imageUrl;
   const displayImage =
-    (selectedColorIdx != null && parent.colorImages?.[selectedColorIdx]?.urls?.[0])
-    || selectedVariant?.imageUrl
-    || parent.imageUrl;
+    selectedVariant?.imageUrl
+    || (selectedColorIdx != null && parent.colorImages?.[selectedColorIdx]?.urls?.[0])
+    || defaultImage;
   const offer = selectedVariant?.activeOffer || parent.activeOffer;
   const isOutOfStock = selectedVariant ? selectedVariant.quantity === 0 : false;
 
-  const selectedColor = parent.colorImages?.[selectedColorIdx]?.color || '';
+  const derivedColor = selectedVariant?.variationAttributes?.Color || selectedVariant?.variationAttributes?.color || '';
+  const derivedStorage = selectedVariant?.variationAttributes?.Storage || selectedVariant?.variationAttributes?.storage || '';
+  const derivedRegion = selectedVariant?.variationAttributes?.Region || selectedVariant?.variationAttributes?.region || '';
+
+  const selectedColor = parent.colorImages?.[selectedColorIdx]?.color || derivedColor;
+  const effectiveStorage = selectedStorage || derivedStorage;
+  const effectiveRegion = selectedRegion || derivedRegion;
 
   const discountedPrice = offer
     ? (basePrice * (1 - offer.discountPercentage / 100)).toFixed(2)
@@ -88,6 +97,7 @@ export default function ProductDetailClient({ parent, variants }: Props) {
           <div className="relative aspect-square overflow-hidden rounded-lg bg-slate-200">
             {displayImage ? (
               <Image
+                key={displayImage}
                 src={displayImage}
                 alt={parent.productName}
                 fill
@@ -120,7 +130,10 @@ export default function ProductDetailClient({ parent, variants }: Props) {
             {/* Variant Selector */}
             <VariantSelector
               variants={variants}
-              onSelect={setSelectedVariant}
+              onSelect={(variant, isMismatch) => {
+                setSelectedVariant(variant);
+                setHasMismatch(isMismatch);
+              }}
               defaultVariant={selectedVariant}
             />
 
@@ -213,7 +226,9 @@ export default function ProductDetailClient({ parent, variants }: Props) {
             )}
 
             {/* Price */}
-            {discountedPrice ? (
+            {hasMismatch ? (
+              <p className="text-xl font-semibold text-warning">Not available</p>
+            ) : discountedPrice ? (
               <div className="flex items-center gap-3 flex-wrap">
                 <p className="text-2xl font-bold text-emerald-400">${discountedPrice}</p>
                 <p className="text-lg text-base-content/50 line-through">${basePrice}</p>
@@ -222,7 +237,7 @@ export default function ProductDetailClient({ parent, variants }: Props) {
                 </span>
               </div>
             ) : (
-              <p className="text-2xl font-bold">${basePrice}</p>
+              <p className="text-2xl font-bold">${basePrice.toFixed(2)}</p>
             )}
 
             {/* Add to Cart + Compare */}
@@ -233,8 +248,8 @@ export default function ProductDetailClient({ parent, variants }: Props) {
                 <CartComponent
                   productId={activeProductId}
                   selectedColor={selectedColor}
-                  selectedStorage={selectedStorage}
-                  selectedRegion={selectedRegion}
+                  selectedStorage={effectiveStorage}
+                  selectedRegion={effectiveRegion}
                 />
               )}
               <CompareComponent productId={activeProductId} />

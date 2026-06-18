@@ -2,7 +2,6 @@ import ProductDetailClient from '@/components/ProductDetailClient';
 
 interface Variant {
   _id: string;
-  productName: string;
   price: number;
   quantity: number;
   imageUrl: string;
@@ -25,6 +24,7 @@ interface ProductParent {
   imageUrl: string;
   isParent: boolean;
   specifications: Specification[];
+  colorImages?: { color: string; urls: string[] }[];
   storages?: string[];
   regions?: string[];
   activeOffer?: {
@@ -44,11 +44,40 @@ const fetchProduct = async (slug: string): Promise<ProductData | null> => {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/inventory/${slug}`,
-      { next: { revalidate: 3600 } }
+      { cache: 'no-store' }//3600
     );
     if (res.ok) {
       const json = await res.json();
-      return json.data;
+      const product = json.data;
+      if (!product) return null;
+
+      const variants: Variant[] = (product.variants || []).map((v: any, i: number) => ({
+        _id: v._id || `variant-${i}`,
+        price: v.price || 0,
+        quantity: v.quantity || 0,
+        imageUrl: v.imageUrl || product.imageUrl,
+        variationAttributes: {
+          ...(v.name ? { Name: v.name } : {}),
+          ...(v.color ? { Color: v.color } : {}),
+          ...(v.storage ? { Storage: v.storage } : {}),
+        },
+        activeOffer: product.activeOffer,
+      }));
+
+      const parent: ProductParent = {
+        _id: product._id,
+        productName: product.productName,
+        description: product.description || '',
+        shortDescription: '',
+        price: product.price || 0,
+        category: product.category || { name: '' },
+        imageUrl: product.imageUrl || '',
+        isParent: !!product.variantstatus,
+        specifications: product.specifications || [],
+        activeOffer: product.activeOffer,
+      };
+
+      return { parent, variants };
     }
     return null;
   } catch {

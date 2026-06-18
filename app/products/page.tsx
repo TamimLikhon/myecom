@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 const fetchAllProducts = async () => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory`, {
-    next: { revalidate: 3600 },
+    cache: 'no-store',
   });
   if (!res.ok) return [];
   const data = await res.json();
@@ -36,16 +36,65 @@ export default async function ProductsPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {products.map((product: any) => {
-            const img =
+            let img =
               typeof product.imageUrl === 'string'
                 ? product.imageUrl
                 : product.imageUrl?.[0];
+            if (!img && product.variants?.length > 0) {
+              img = product.variants[0].imageUrl || '';
+            }
             const showFrom =
               product.isParent &&
               product.variantMinPrice != null;
+            const hasRange =
+              product.isParent &&
+              product.variantMinPrice != null &&
+              product.variantMaxPrice != null &&
+              product.variantMinPrice !== product.variantMaxPrice;
             const displayPrice = showFrom
               ? product.variantMinPrice
               : product.price;
+
+            const renderPrice = () => {
+              if (product.activeOffer) {
+                const discount = product.activeOffer.discountPercentage;
+                if (hasRange) {
+                  const minD = (product.variantMinPrice * (1 - discount / 100)).toFixed(2);
+                  const maxD = (product.variantMaxPrice * (1 - discount / 100)).toFixed(2);
+                  return (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-emerald-400 font-semibold">${minD} – ${maxD}</p>
+                      <p className="text-white/40 text-xs line-through">
+                        ${Number(product.variantMinPrice).toFixed(2)} – ${Number(product.variantMaxPrice).toFixed(2)}
+                      </p>
+                      <span className="badge badge-xs bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                        {discount}% OFF
+                      </span>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-emerald-400 font-semibold">
+                      {showFrom ? 'From ' : ''}${discountPrice(displayPrice, discount)}
+                    </p>
+                    <p className="text-white/40 text-xs line-through">${Number(displayPrice).toFixed(2)}</p>
+                    <span className="badge badge-xs bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                      {discount}% OFF
+                    </span>
+                  </div>
+                );
+              }
+              return (
+                <p className="text-emerald-400 font-semibold">
+                  {hasRange
+                    ? `$${Number(product.variantMinPrice).toFixed(2)} – $${Number(product.variantMaxPrice).toFixed(2)}`
+                    : showFrom
+                      ? `From $${Number(displayPrice).toFixed(2)}`
+                      : `$${Number(displayPrice).toFixed(2)}`}
+                </p>
+              );
+            };
 
             return (
               <Link
@@ -70,30 +119,7 @@ export default async function ProductsPage() {
                       {product.variantCount !== 1 ? 's' : ''}
                     </p>
                   )}
-                  {product.activeOffer ? (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs text-base-content/50">
-                        {showFrom ? 'From ' : ''}
-                      </span>
-                      <p className="text-emerald-400 font-semibold">
-                        $
-                        {discountPrice(
-                          displayPrice,
-                          product.activeOffer.discountPercentage
-                        )}
-                      </p>
-                      <p className="text-white/40 text-sm line-through">
-                        ${displayPrice}
-                      </p>
-                      <span className="badge badge-xs bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
-                        {product.activeOffer.discountPercentage}% OFF
-                      </span>
-                    </div>
-                  ) : (
-                    <p className="text-emerald-400 font-semibold">
-                      {showFrom ? `From $${displayPrice}` : `$${displayPrice}`}
-                    </p>
-                  )}
+                  {renderPrice()}
                 </div>
               </Link>
             );

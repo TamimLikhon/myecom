@@ -1,116 +1,139 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 
-interface Variant {
+interface VariantData {
   _id: string;
-  productName: string;
+  productName?: string;
+  name?: string;
+  color?: string;
+  storage?: string;
   price: number;
   quantity: number;
   imageUrl: string;
-  variationAttributes: Record<string, string>;
-  activeOffer?: {
-    discountPercentage: number;
-  };
+  variationAttributes?: Record<string, string>;
+  activeOffer?: { discountPercentage: number };
 }
 
 interface Props {
-  variants: Variant[];
-  onSelect: (variant: Variant | null) => void;
-  defaultVariant?: Variant | null;
+  variants: VariantData[];
+  onSelect: (variant: VariantData | null, isMismatch: boolean) => void;
+  defaultVariant?: VariantData | null;
 }
+
+function capitalize(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function getAttr(v: VariantData, key: string): string | undefined {
+  if (v.variationAttributes) {
+    const match = Object.entries(v.variationAttributes).find(
+      ([k]) => k.toLowerCase() === key.toLowerCase()
+    );
+    if (match) return String(match[1]);
+  }
+  const direct = (v as any)[key] ?? (v as any)[key.toLowerCase()];
+  return direct ? String(direct) : undefined;
+}
+
+const DISPLAY_ATTRS = ['color', 'storage', 'name', 'region', 'variant'];
 
 export default function VariantSelector({ variants, onSelect, defaultVariant }: Props) {
   const attributeNames = useMemo(() => {
-    const names = new Set<string>();
-    variants.forEach((v) => {
-      if (v.variationAttributes) {
-        Object.keys(v.variationAttributes).forEach((k) => names.add(k));
+    const available = new Set<string>();
+    for (const v of variants) {
+      for (const attr of DISPLAY_ATTRS) {
+        const val = getAttr(v, attr);
+        if (val) available.add(attr);
       }
-    });
-    return Array.from(names);
+    }
+    return Array.from(available);
   }, [variants]);
 
   const [selected, setSelected] = useState<Record<string, string>>(() => {
-    if (defaultVariant?.variationAttributes) return { ...defaultVariant.variationAttributes };
+    if (defaultVariant) {
+      const attrs: Record<string, string> = {};
+      for (const attr of attributeNames) {
+        const val = getAttr(defaultVariant, attr);
+        if (val) attrs[attr] = val;
+      }
+      return attrs;
+    }
     return {};
   });
 
-  if (attributeNames.length === 0) return null;
+  const matchingVariant = useMemo(() => {
+    const keys = Object.keys(selected);
+    if (keys.length === 0) return null;
+    return variants.find((v) =>
+      keys.every((key) => {
+        const val = getAttr(v, key);
+        return val === selected[key];
+      })
+    ) || null;
+  }, [selected, variants]);
+
+  const isMismatch = Object.keys(selected).length > 0 && !matchingVariant;
+
+  useEffect(() => {
+    onSelect(matchingVariant, isMismatch);
+  }, [matchingVariant, isMismatch, onSelect]);
 
   const attributeValues = useMemo(() => {
     const map: Record<string, string[]> = {};
-    attributeNames.forEach((name) => {
+    for (const attr of attributeNames) {
       const values = new Set<string>();
-      variants.forEach((v) => {
-        if (v.variationAttributes?.[name]) values.add(v.variationAttributes[name]);
-      });
-      map[name] = Array.from(values);
-    });
+      for (const v of variants) {
+        const val = getAttr(v, attr);
+        if (val) values.add(val);
+      }
+      map[attr] = Array.from(values);
+    }
     return map;
   }, [variants, attributeNames]);
 
-  const matchingVariant = useMemo(() => {
-    const selectedKeys = Object.keys(selected);
-    if (selectedKeys.length === 0) {
-      onSelect(null);
-      return null;
-    }
-    const match = variants.find((v) => {
-      if (!v.variationAttributes) return false;
-      return selectedKeys.every((key) => v.variationAttributes[key] === selected[key]);
-    });
-    onSelect(match || null);
-    return match || null;
-  }, [selected, variants, onSelect]);
-
-  const handleSelect = (attrName: string, value: string) => {
-    setSelected((prev) => {
-      const next = { ...prev, [attrName]: value };
-      // Filter to only selected attribute names that have entries
-      return Object.fromEntries(
-        Object.entries(next).filter(([, v]) => v)
-      );
-    });
-  };
+  if (attributeNames.length === 0) return null;
 
   return (
     <div className="space-y-4">
-      {attributeNames.map((attrName) => (
-        <div key={attrName}>
-          <p className="text-sm font-semibold text-base-content/80 mb-2">{attrName}</p>
-          <div className="flex flex-wrap gap-2">
-            {attributeValues[attrName].map((value) => {
-              const isSelected = selected[attrName] === value;
-              // Check if this value has any available variant given other selections
-              const otherSelections = Object.entries(selected).filter(([k]) => k !== attrName);
-              const isAvailable = variants.some((v) => {
-                if (!v.variationAttributes || v.variationAttributes[attrName] !== value) return false;
-                return otherSelections.every(([k, val]) => v.variationAttributes[k] === val);
-              });
+      {attributeNames.map((attrName) => {
+        const values = attributeValues[attrName];
+        if (!values || values.length === 0) return null;
 
-              return (
-                <button
-                  key={value}
-                  onClick={() => handleSelect(attrName, value)}
-                  disabled={!isAvailable}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
-                    isSelected
-                      ? 'bg-primary/20 border-primary text-primary'
-                      : isAvailable
-                        ? 'bg-base-200 border-base-content/20 hover:border-primary/50 text-base-content'
-                        : 'bg-base-200/50 border-base-content/10 text-base-content/30 cursor-not-allowed'
-                  }`}
-                >
-                  {value}
-                </button>
-              );
-            })}
+        return (
+          <div key={attrName}>
+            <p className="text-sm font-semibold text-base-content/80 mb-2">
+              {capitalize(attrName)}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {values.map((value) => {
+                const isSelected = selected[attrName] === value;
+
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setSelected((prev) => ({ ...prev, [attrName]: value }))}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
+                      isSelected
+                        ? 'bg-primary/20 border-primary text-primary shadow-sm'
+                        : 'bg-base-200 border-base-content/20 hover:border-primary/50 hover:bg-base-300 text-base-content'
+                    }`}
+                  >
+                    {value}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+        );
+      })}
+      {attributeNames.length > 0 && (
+        <div className="min-h-5 leading-5">
+          {matchingVariant && matchingVariant.quantity === 0 && (
+            <span className="text-error text-sm font-medium">Out of stock</span>
+          )}
         </div>
-      ))}
-      {matchingVariant && matchingVariant.quantity === 0 && (
-        <p className="text-error text-sm font-medium">Out of stock</p>
       )}
     </div>
   );
