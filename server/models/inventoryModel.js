@@ -3,19 +3,17 @@ import { Schema, model } from 'mongoose';
 
 const inventorySchema = Schema(
   {
-    productName: {
+    name: {
       type: String,
       required: true,
-      trim: true,
     },
     slug: {
       type: String,
       unique: true,
-      index: true,
     },
     description: {
       type: String,
-      default: '',
+      required: true
     },
     category: {
       type: Schema.Types.ObjectId,
@@ -26,9 +24,6 @@ const inventorySchema = Schema(
       type: Schema.Types.ObjectId,
       ref: 'Subcategory',
     },
-    price: {
-      type: Number
-    },
     quantity: {
       type: Number,
     },
@@ -37,19 +32,11 @@ const inventorySchema = Schema(
       ref: 'User',
       required: true,
     },
-    variantstatus: {
-      type: Boolean,
-      default: false,
-    },
     specifications: [
       {
         name: String,
-        value: String,
       },
     ],
-    imageUrl: {
-      type: String,
-    },
   variants: [
       {
         name: String,
@@ -57,10 +44,11 @@ const inventorySchema = Schema(
         quantity: Number,
         imageUrl: String,
         storage: String,
+        region: String, 
         message: String,
         color: String,
       },
-    ]
+    ],
   },
   {
     timestamps: true,
@@ -68,8 +56,8 @@ const inventorySchema = Schema(
 );
 
 inventorySchema.pre('save', async function () {
-  if (this.isModified('productName')) {
-    this.slug = this.productName
+  if (this.isModified('name')) {
+    this.slug = this.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');

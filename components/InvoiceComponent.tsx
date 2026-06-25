@@ -14,7 +14,7 @@ interface SaleItem {
   transactionId: string;
   createdAt: string;
   productId?: {
-    productName: string;
+    name: string;
     imageUrl?: string;
     price: number;
   };
@@ -95,7 +95,7 @@ export default function Invoice({ sales, transactionId }: Props) {
 
     const rows = sales.map((s, i) => [
       (i + 1).toString(),
-      s.productId?.productName || '—',
+      s.productId?.name || '—',
       `$${s.price.toFixed(2)}`,
       s.quantity.toString(),
       `$${(s.price * s.quantity).toFixed(2)}`,
@@ -228,7 +228,7 @@ export default function Invoice({ sales, transactionId }: Props) {
               {sales.map((s, i) => (
                 <tr key={s._id} className='border-b border-gray-100'>
                   <td className='py-2 px-2 text-sm'>{i + 1}</td>
-                  <td className='py-2 px-2 text-sm'>{s.productId?.productName || '—'}</td>
+                  <td className='py-2 px-2 text-sm'>{s.productId?.name || '—'}</td>
                   <td className='py-2 px-2 text-sm text-center'>${s.price.toFixed(2)}</td>
                   <td className='py-2 px-2 text-sm text-center'>{s.quantity}</td>
                   <td className='py-2 px-2 text-sm text-right font-medium'>

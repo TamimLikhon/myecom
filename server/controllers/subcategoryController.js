@@ -12,7 +12,7 @@ const subcategoryUpdateSchema = Joi.object({
 	categoryId: Joi.string().required(),
 	name: Joi.string().min(2).max(60).required(),
 	description: Joi.string().min(3).max(600).required(),
-	imageUrl: Joi.string().allow('').optional(),
+	imageUrl: Joi.string().allow(''),
 });
 
 export async function getAllSubcategories(req, res) {

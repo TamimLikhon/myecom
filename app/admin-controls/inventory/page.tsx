@@ -123,7 +123,7 @@ export default function InventoryPage() {
     setSubmitting(true);
 
     const form = e.currentTarget;
-    const productName = (form.elements.namedItem('productName') as HTMLInputElement).value;
+    const name = (form.elements.namedItem('name') as HTMLInputElement).value;
     const categoryVal = (form.elements.namedItem('category') as HTMLSelectElement).value;
     const subcategoryVal = (form.elements.namedItem('subcategory') as HTMLSelectElement).value || '';
     const priceVal = hasVariants ? 0 : parseFloat((form.elements.namedItem('price') as HTMLInputElement)?.value || '0');
@@ -155,7 +155,7 @@ export default function InventoryPage() {
       const res = await apiFetch('/api/inventory/create', {
         method: 'POST',
         body: JSON.stringify({
-          productName,
+          name,
           description: addContent,
           price: priceVal,
           quantity: quantityVal,
@@ -237,7 +237,7 @@ export default function InventoryPage() {
               <div className={`grid grid-cols-1 ${hasVariants ? '' : 'lg:grid-cols-2'} gap-5`}>
                 <label className={`form-control gap-2 ${hasVariants ? 'lg:col-span-2' : ''}`}>
                   <span className="text-sm font-medium text-base-content/80">Product Name <span className="text-error">*</span></span>
-                  <input name="productName" required className={inputClasses} placeholder="Enter product name" />
+                  <input name="name" required className={inputClasses} placeholder="Enter product name" />
                 </label>
                 {!hasVariants && (
                   <label className="form-control gap-2">
@@ -375,7 +375,7 @@ export default function InventoryPage() {
                         <td className="py-3">
                           <div className="relative w-12 h-12 rounded-lg overflow-hidden ring-1 ring-base-content/10 bg-base-300">
                             {item.imageUrl ? (
-                              <Image src={item.imageUrl} alt={item.productName} fill className="object-cover" />
+                              <Image src={item.imageUrl} alt={item.name} fill className="object-cover" />
                             ) : (
                               <div className="flex items-center justify-center w-full h-full">
                                 <FaBox className="w-5 h-5 text-base-content/30" />
@@ -383,7 +383,7 @@ export default function InventoryPage() {
                             )}
                           </div>
                         </td>
-                        <td className="py-3"><span className="font-medium text-sm text-base-content">{item.productName}</span></td>
+                        <td className="py-3"><span className="font-medium text-sm text-base-content">{item.name}</span></td>
                         <td className="py-3 hidden md:table-cell">
                           <span className="badge badge-ghost rounded-lg text-xs font-medium">{item.category?.name || item.category || '—'}</span>
                         </td>

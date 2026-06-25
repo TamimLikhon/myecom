@@ -3,7 +3,5 @@ import { googleAuth, syncCookie, clearCookie } from '../controllers/authControll
 const router = Router();
 
 router.post('/google', googleAuth);
-router.post('/sync-cookie', syncCookie);
-router.post('/clear-cookie', clearCookie);
 
 export default router;

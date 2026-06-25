@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 export default function ProductCard({ products }) {
 	const router = useRouter();
-	const name = products.productName || products.title || products.name || '';
+	const name = products.name || products.title || products.name || '';
 	const imageUrl =
 		(typeof products.imageUrl === 'string' && products.imageUrl) ||
 		products.imageUrl?.[0] ||

@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/api';
 
 interface Product {
   _id: string;
-  productName: string;
+  name: string;
   price: number;
   quantity: number;
   imageUrl?: string;
@@ -90,7 +90,7 @@ export default function ProductSearchSidebar({
               <div
                 key={product._id}
                 className='p-3 border-b border-slate-600 last:border-0 hover:bg-slate-600 transition-colors'>
-                <div className='font-medium text-white text-sm'>{product.productName}</div>
+                <div className='font-medium text-white text-sm'>{product.name}</div>
                 <div className='flex justify-between items-center mt-1'>
                   <div>
                     <span className='text-xs text-gray-400'>Stock: {product.quantity}</span>
@@ -146,7 +146,7 @@ export default function ProductSearchSidebar({
                 key={item.product._id}
                 className='flex items-center justify-between bg-slate-700 rounded p-1.5'>
                 <div className='flex-1 min-w-0'>
-                  <div className='text-white text-xs truncate'>{item.product.productName}</div>
+                  <div className='text-white text-xs truncate'>{item.product.name}</div>
                   <div className='text-gray-400 text-[10px]'>
                     {item.quantity} × ${item.product.price}
                   </div>

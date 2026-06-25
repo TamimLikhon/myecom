@@ -18,7 +18,7 @@ interface Subcategory {
 
 interface InventoryItem {
 	_id: string;
-	productName: string;
+	name: string;
 }
 
 interface OfferFormData {
@@ -250,7 +250,7 @@ export default function UpdateOffer() {
 						<option value=''>None</option>
 						{products.map((p) => (
 							<option key={p._id} value={p._id}>
-								{p.productName}
+								{p.name}
 							</option>
 						))}
 					</select>

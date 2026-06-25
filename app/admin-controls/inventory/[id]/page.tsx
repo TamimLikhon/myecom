@@ -57,7 +57,7 @@ export default function EditInventoryPage() {
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
-  const [productName, setProductName] = useState('');
+  const [name, setname] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState(0);
   const [quantity, setQuantity] = useState(0);
@@ -88,7 +88,7 @@ export default function EditInventoryPage() {
           return;
         }
         setCategories(cats);
-        setProductName(product.productName);
+        setname(product.name);
         setDescription(product.description || '');
         setPrice(product.price || 0);
         setQuantity(product.quantity || 0);
@@ -161,7 +161,7 @@ export default function EditInventoryPage() {
       const res = await apiFetch(`/api/inventory/update/${id}`, {
         method: 'PUT',
         body: JSON.stringify({
-          productName,
+          name,
           description,
           price: hasVariants ? 0 : Number(price),
           quantity: hasVariants ? 0 : Number(quantity),
@@ -191,7 +191,7 @@ export default function EditInventoryPage() {
 
   if (status === 'loading' || loading) return <Loader />;
   if (session?.user?.role !== 'admin') return <MsgShower msg="You are not admin!" />;
-  if (isError && !productName) return <MsgShower msg={message} />;
+  if (isError && !name) return <MsgShower msg={message} />;
 
   const inputClasses = 'w-full rounded-xl bg-base-300/50 border border-base-content/10 px-4 py-3 text-sm placeholder:text-base-content/40 focus:border-primary/50 focus:bg-base-300 focus:ring-1 focus:ring-primary/30 transition-all duration-200 outline-none';
   const selectClasses = 'select rounded-xl bg-base-300/50 border border-base-content/10 text-sm focus:border-primary/50 focus:bg-base-300 focus:ring-1 focus:ring-primary/30 transition-all duration-200 w-full';
@@ -209,7 +209,7 @@ export default function EditInventoryPage() {
           </div>
           <div>
             <h2 className="font-bold text-xl text-white">Edit Product</h2>
-            <p className="text-sm text-base-content/60">{productName}</p>
+            <p className="text-sm text-base-content/60">{name}</p>
           </div>
         </div>
         <button className="btn btn-primary rounded-xl gap-2 px-6 h-10 min-h-0 font-medium text-sm" onClick={handleSave} disabled={saving}>
@@ -228,7 +228,7 @@ export default function EditInventoryPage() {
           <div className={`grid grid-cols-1 ${variantstatus ? '' : 'lg:grid-cols-2'} gap-5`}>
             <label className={`form-control gap-2 ${variantstatus ? 'lg:col-span-2' : ''}`}>
               <span className="text-sm font-medium text-base-content/80">Product Name</span>
-              <input className={inputClasses} value={productName} onChange={(e) => setProductName(e.target.value)} />
+              <input className={inputClasses} value={name} onChange={(e) => setname(e.target.value)} />
             </label>
             {!variantstatus && (
               <label className="form-control gap-2">
@@ -297,7 +297,7 @@ export default function EditInventoryPage() {
 
           {!variantstatus && imagePreview && (
             <div className="relative w-40 h-40 rounded-xl overflow-hidden ring-1 ring-base-content/10">
-              <Image src={imagePreview} alt={productName} fill className="object-cover" />
+              <Image src={imagePreview} alt={name} fill className="object-cover" />
             </div>
           )}
         </div>

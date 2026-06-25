@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 interface CartProduct {
   _id: string;
-  productName: string;
+  name: string;
   price: number;
   imageUrl: string;
   slug: string;
@@ -119,7 +119,7 @@ export default function Cart() {
               {imgSrc ? (
                 <Image
                   src={imgSrc}
-                  alt={product?.productName || 'Product'}
+                  alt={product?.name || 'Product'}
                   fill
                   sizes='56px'
                   className='object-cover'
@@ -136,7 +136,7 @@ export default function Cart() {
                 href={product?.slug ? `/products/${product.slug}` : '#'}
                 className='text-sm font-medium truncate hover:text-primary transition-colors'
               >
-                {product?.productName || 'Product'}
+                {product?.name || 'Product'}
               </Link>
               {attributes.length > 0 && (
                 <p className='text-xs text-base-content/50 mt-0.5'>

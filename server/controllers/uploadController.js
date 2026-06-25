@@ -48,4 +48,3 @@ export async function uploadFile(req, res) {
   }
 }
 
-export const uploadMiddleware = upload.single('file');

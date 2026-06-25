@@ -1,24 +1,9 @@
 import Cart from '../models/cartModel.js';
 import Inventory from '../models/inventoryModel.js';
 
-function resolveVariant(product, selectedColor, selectedStorage) {
-  if (!product?.variants?.length) {
-    return { imageUrl: product?.imageUrl || '', price: product?.price ?? 0 };
-  }
-  const match = product.variants.find(
-    (v) =>
-      (v.color?.toLowerCase() === selectedColor?.toLowerCase() || (!selectedColor && !v.color)) &&
-      (v.storage?.toLowerCase() === selectedStorage?.toLowerCase() || (!selectedStorage && !v.storage))
-  );
-  if (match) {
-    return { imageUrl: match.imageUrl || '', price: match.price ?? 0 };
-  }
-  const first = product.variants[0];
-  return { imageUrl: first?.imageUrl || product.imageUrl || '', price: first?.price ?? product.price ?? 0 };
-}
 
 export async function addToCart(req, res) {
-  const { productId, quantity, selectedColor, selectedStorage, selectedRegion } = req.body;
+  const { productId, quantity, selectedvarriant } = req.body;
   const { userId } = req.user;
 
   try {
@@ -30,30 +15,26 @@ export async function addToCart(req, res) {
     const match = {
       userId,
       productId,
-      selectedColor: selectedColor || '',
-      selectedStorage: selectedStorage || '',
-      selectedRegion: selectedRegion || '',
+      selectedvarriant
     };
 
     let cartItem = await Cart.findOne(match);
 
     if (cartItem) {
-      cartItem.quantity += quantity || 1;
+      cartItem.quantity += quantity;
       await cartItem.save();
     } else {
       cartItem = await Cart.create({
         userId,
         productId,
-        quantity: quantity || 1,
-        selectedColor: selectedColor || '',
-        selectedStorage: selectedStorage || '',
-        selectedRegion: selectedRegion || '',
+        quantity: quantity,
+        selectedvarriant: selectedvarriant
       });
     }
 
     const populatedItem = await Cart.findOne({ _id: cartItem._id }).populate({
       path: 'productId',
-      select: 'productName price imageUrl slug variants',
+      select: 'name price imageUrl slug variants',
     });
 
     res.status(200).json({ success: true, message: 'Added to cart', data: populatedItem });
@@ -69,15 +50,14 @@ export async function getCart(req, res) {
   try {
     const cartItems = await Cart.find({ userId }).populate({
       path: 'productId',
-      select: 'productName price imageUrl slug variants',
+      select: 'name price imageUrl slug variants',
     });
 
     const enriched = cartItems.map((item) => {
-      const product = item.productId?._doc || item.productId;
-      const resolved = resolveVariant(product, item.selectedColor, item.selectedStorage);
+      const product = item.productId;
       return {
         ...item.toObject(),
-        productId: { ...(product || {}), imageUrl: resolved.imageUrl, price: resolved.price },
+        productId: { ...(product), imageUrl: selectedvarriant.imageUrl, name:selectedvarriant.name, price: selectedvarriant.price },
       };
     });
 

@@ -1,3 +1,4 @@
+import { required } from 'joi';
 import { Schema, model } from 'mongoose';
 
 
@@ -17,18 +18,11 @@ const cartSchema = new Schema(
             type: Number,
             required: true,
         },
-        selectedColor: {
-            type: String,
-            default: '',
-        },
-        selectedStorage: {
-            type: String,
-            default: '',
-        },
-        selectedRegion: {
-            type: String,
-            default: '',
-        },
+        selectedvarriant:{
+            type: Schema.Types.ObjectId,
+            ref: 'Inventory',
+            required: true
+        }
     },
     { timestamps: true }
 );

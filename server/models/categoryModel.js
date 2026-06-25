@@ -5,17 +5,14 @@ const categorySchema = Schema(
 		name: {
 			type: String,
 			required: true,
-			trim: true,
 		},
 		description: {
 			type: String,
 			required: true,
-			trim: true,
 		},
 		imageUrl: {
 			type: String,
 			required: true,
-			trim: true,
 		},
 	},
 	{ timestamps: true }

@@ -1,14 +1,5 @@
 import { Router } from 'express';
-import {
-  getAllInventory,
-  getCategorizedInventory,
-  getInventoryByCategory,
-  singleInventoryBySlug,
-  createInventory,
-  updateInventory,
-  deleteInventory,
-  searchInventory,
-} from '../controllers/inventoryController.js';
+import {getAllInventory,getCategorizedInventory,getInventoryByCategory,singleInventoryBySlug,createInventory,updateInventory,deleteInventory,searchInventory} from '../controllers/inventoryController.js';
 import {identifier} from '../middlewares/identification.js';
 import { requireRole } from '../middlewares/checkinvrole.js';
 

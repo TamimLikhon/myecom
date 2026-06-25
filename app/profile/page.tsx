@@ -5,7 +5,7 @@ import Loader from '@/components/Loader';
 import SigninBtn from '@/components/SigninBtn';
 import { signOut, useSession } from 'next-auth/react';
 import Image from 'next/image';
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export default function Profile() {
   const { status, data: session } = useSession();

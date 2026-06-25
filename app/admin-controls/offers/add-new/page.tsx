@@ -17,7 +17,7 @@ interface Subcategory {
 
 interface InventoryItem {
 	_id: string;
-	productName: string;
+	name: string;
 }
 
 export default function CreateOffer() {
@@ -218,7 +218,7 @@ export default function CreateOffer() {
 						</option>
 						{filteredProducts.map((p) => (
 							<option key={p._id} value={p._id}>
-								{p.productName}
+								{p.name}
 							</option>
 						))}
 					</select>

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 interface Products {
 	_id: string;
 	title?: string;
-	productName?: string;
+	name?: string;
 	price: number;
 	description?: string;
 	shortDescription?: string;
@@ -20,7 +20,7 @@ interface Props {
 
 export default function ProductsCard({ products }: Props) {
 	const router = useRouter();
-	const name = products.productName || products.title || '';
+	const name = products.name || products.title || '';
 	const desc = products.shortDescription || products.description || '';
 	const imageSrc = Array.isArray(products.imageUrl) ? products.imageUrl[0] : products.imageUrl;
 	const catName = typeof products.category === 'object' ? products.category?.name : products.category;

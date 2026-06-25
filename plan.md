@@ -53,7 +53,7 @@ POST /batch-checkout → batchCheckout (identifier + requireModerator)
 **Add to `salesController.js`**:
 ```
 getSalesByTransaction: GET → Sales.find({ transactionId })
-  .populate('productId', 'productName imageUrl price')
+  .populate('productId', 'name imageUrl price')
   .populate('checkoutby', 'name email')
 ```
 
@@ -66,8 +66,8 @@ GET /transaction/:transactionId → getSalesByTransaction (identifier)
 **Modify `server/controllers/inventoryController.js`**:
 ```
 searchInventory: GET → req.query.q
-  → Inventory.find({ productName: { $regex: q, $options: 'i' } })
-    .select('productName imageUrl price quantity').limit(10)
+  → Inventory.find({ name: { $regex: q, $options: 'i' } })
+    .select('name imageUrl price quantity').limit(10)
 ```
 
 **Modify `server/routers/inventoryRouter.js`**:

@@ -10,7 +10,7 @@ const categorySchema = Joi.object({
 const categoryUpdateSchema = Joi.object({
 	name: Joi.string().min(2).max(60).required(),
 	description: Joi.string().min(3).max(600).required(),
-	imageUrl: Joi.string().allow('').optional(),
+	imageUrl: Joi.string()
 });
 
 export async function getAllCategories(req, res) {

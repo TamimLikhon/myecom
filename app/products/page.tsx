@@ -12,12 +12,12 @@ const fetchAllProducts = async () => {
 
 function productSlug(product: any) {
   if (product.slug) return product.slug;
-  const name = product.productName || product.title || '';
+  const name = product.name || product.title || '';
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
-function productName(product: any) {
-  return product.productName || product.title || '';
+function name(product: any) {
+  return product.name || product.title || '';
 }
 
 function discountPrice(originalPrice: number, discountPercentage: number) {
@@ -104,7 +104,7 @@ export default async function ProductsPage() {
               >
                 <Image
                   src={img}
-                  alt={productName(product)}
+                  alt={name(product)}
                   width={400}
                   height={300}
                   className="object-cover h-48 w-full"
@@ -112,7 +112,7 @@ export default async function ProductsPage() {
                 />
                 <div className="card-body p-4">
                   <h2 className="card-title text-base">
-                    {productName(product)}
+                    {name(product)}
                   </h2>
                   {product.variantCount > 0 && (
                     <p className="text-xs text-base-content/50 -mt-1">

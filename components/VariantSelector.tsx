@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from 'react';
 
 interface VariantData {
   _id: string;
-  productName?: string;
+  name?: string;
   name?: string;
   color?: string;
   storage?: string;

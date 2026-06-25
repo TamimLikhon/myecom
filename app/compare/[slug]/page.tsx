@@ -9,7 +9,7 @@ import MsgShower from '@/components/MsgShower';
 
 interface Product {
 	_id: string;
-	productName: string;
+	name: string;
 	title: string;
 	price: number;
 	imageUrl: string | string[];
@@ -130,7 +130,7 @@ export default function CompareSlugPage() {
 									{(Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl) ? (
 										<Image
 											src={Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl}
-											alt={product.productName || product.title}
+											alt={product.name || product.title}
 											width={400}
 											height={300}
 											className='object-cover h-48 w-full'
@@ -144,7 +144,7 @@ export default function CompareSlugPage() {
 
 								<div className='card-body bg-slate-900 text-gray-100 p-5'>
 									<h2 className='card-title text-lg font-bold'>
-										{product.productName || product.title}
+										{product.name || product.title}
 									</h2>
 
 									<p className='text-xl font-bold text-emerald-400'>

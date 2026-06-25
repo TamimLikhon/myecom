@@ -10,7 +10,7 @@ import { apiFetch } from '@/lib/api';
 
 interface Product {
   _id: string;
-  productName: string;
+  name: string;
   price: number;
   quantity: number;
   imageUrl?: string;
@@ -214,7 +214,7 @@ export default function SalesLedger() {
                         {cart.map((item, idx) => (
                           <tr key={item.product._id} className='hover'>
                             <td className='text-gray-500 text-xs'>{idx + 1}</td>
-                            <td className='font-medium'>{item.product.productName}</td>
+                            <td className='font-medium'>{item.product.name}</td>
                             <td className='text-success text-center'>
                               ${item.product.price.toFixed(2)}
                             </td>

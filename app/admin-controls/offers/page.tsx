@@ -14,7 +14,7 @@ interface Offer {
 	offerendDate: string;
 	categoryId?: { _id: string; name: string };
 	subcategoryId?: { _id: string; name: string };
-	productId?: { _id: string; productName: string };
+	productId?: { _id: string; name: string };
 }
 
 export default function Offers() {
@@ -79,7 +79,7 @@ export default function Offers() {
 										)}
 										{offer.productId && (
 											<span className='badge badge-accent'>
-												Product: {offer.productId.productName}
+												Product: {offer.productId.name}
 											</span>
 										)}
 									</div>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 interface OfferProduct {
 	_id: string;
-	productName: string;
+	name: string;
 	slug: string;
 	price: number;
 	imageUrl: string;

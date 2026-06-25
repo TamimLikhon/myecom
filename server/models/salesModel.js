@@ -22,18 +22,18 @@ const salesSchema = Schema(
 			type: Number,
 			required: true,
 		},
-        price: {
-            type: Number,
+        checkoutby: {
+            type: Schema.Types.ObjectId,
+            ref: 'User',
             required: true,
         },
-        checkoutby: {
+		selectedvarriant: {
             type: Schema.Types.ObjectId,
             ref: 'User',
             required: true,
         },
         transactionId: {
             type: String,
-            index: true,
         },
 	},
 	{

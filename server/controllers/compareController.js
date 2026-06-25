@@ -38,7 +38,7 @@ export async function addToCompare(req, res) {
 
 		const populated = await Compare.findOne({ _id: compareDoc._id }).populate({
 			path: 'productIds',
-			select: 'productName price imageUrl description category slug',
+			select: 'name price imageUrl description category slug',
 		});
 
 		res.status(200).json({
@@ -58,7 +58,7 @@ export async function getCompare(req, res) {
 	try {
 		const compareDoc = await Compare.findOne({ userId }).populate({
 			path: 'productIds',
-			select: 'productName price imageUrl description category slug',
+			select: 'name price imageUrl description category slug',
 		});
 
 		res.status(200).json({
@@ -90,7 +90,7 @@ export async function removeFromCompare(req, res) {
 
 		const populated = await Compare.findOne({ _id: compareDoc._id }).populate({
 			path: 'productIds',
-			select: 'productName price imageUrl description category slug',
+			select: 'name price imageUrl description category slug',
 		});
 
 		res.status(200).json({

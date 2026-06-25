@@ -1,14 +1,5 @@
 import { Router } from 'express';
-import {
-	getAllOffers,
-	singleOffer,
-	createOffer,
-	updateOffer,
-	deleteOffer,
-	getActiveOffers,
-	getProductsByCategoryForOffer,
-	getProductsBySubcategoryForOffer,
-} from '../controllers/offerController.js';
+import {getAllOffers,singleOffer,createOffer,updateOffer,deleteOffer,getActiveOffers,getProductsByCategoryForOffer,getProductsBySubcategoryForOffer} from '../controllers/offerController.js';
 import { identifier } from '../middlewares/identification.js';
 import { requireAdmin } from '../middlewares/checkadmin.js';
 const router = Router();

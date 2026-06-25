@@ -16,7 +16,7 @@ interface Specification {
 
 interface ProductParent {
   _id: string;
-  productName: string;
+  name: string;
   description: string;
   shortDescription: string;
   price: number;
@@ -66,7 +66,7 @@ const fetchProduct = async (slug: string): Promise<ProductData | null> => {
 
       const parent: ProductParent = {
         _id: product._id,
-        productName: product.productName,
+        name: product.name,
         description: product.description || '',
         shortDescription: '',
         price: product.price || 0,

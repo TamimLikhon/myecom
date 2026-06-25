@@ -9,7 +9,7 @@ import SpecificationsTable from '@/components/SpecificationsTable';
 
 interface Variant {
   _id: string;
-  productName?: string;
+  name?: string;
   price: number;
   quantity: number;
   imageUrl: string;
@@ -24,7 +24,7 @@ interface Specification {
 
 interface ProductParent {
   _id: string;
-  productName: string;
+  name: string;
   description: string;
   shortDescription: string;
   price: number;
@@ -99,7 +99,7 @@ export default function ProductDetailClient({ parent, variants }: Props) {
               <Image
                 key={displayImage}
                 src={displayImage}
-                alt={parent.productName}
+                alt={parent.name}
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover transition-all duration-300"
@@ -120,7 +120,7 @@ export default function ProductDetailClient({ parent, variants }: Props) {
                   {parent.category.name}
                 </p>
               )}
-              <h1 className="mt-2 text-3xl font-bold">{parent.productName}</h1>
+              <h1 className="mt-2 text-3xl font-bold">{parent.name}</h1>
               {selectedVariant && (
                 <p className="text-sm text-base-content/60 mt-1">
                   {Object.values(selectedVariant.variationAttributes || {}).join(' · ')}

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 interface CartProduct {
 	_id: string;
-	productName: string;
+	name: string;
 	title: string;
 	price: number;
 	imageUrl: string | string[];
@@ -147,7 +147,7 @@ export default function CartPage() {
 										{(Array.isArray(item.productId?.imageUrl) ? item.productId.imageUrl[0] : item.productId?.imageUrl) ? (
 											<Image
 												src={Array.isArray(item.productId.imageUrl) ? item.productId.imageUrl[0] : item.productId.imageUrl}
-												alt={item.productId.productName || item.productId.title}
+												alt={item.productId.name || item.productId.title}
 												fill
 												className='object-cover'
 											/>
@@ -160,7 +160,7 @@ export default function CartPage() {
 
 									<div className='flex-1 min-w-0'>
 										<h3 className='font-semibold text-slate-950 truncate'>
-											{item.productId?.productName || item.productId?.title || 'Product'}
+											{item.productId?.name || item.productId?.title || 'Product'}
 										</h3>
 										<p className='text-sm text-slate-500'>
 											${item.productId?.price ?? 0} each

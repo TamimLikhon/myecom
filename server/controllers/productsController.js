@@ -1,6 +1,6 @@
 import Inventory from '../models/inventoryModel.js';
 
-export async function getAllProducts(req, res) {
+export async function getAllProducts(req, res) { //by cateogry
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = 10;
