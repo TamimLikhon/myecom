@@ -7,18 +7,24 @@ import CompareComponent from '@/components/CompareComponent';
 import VariantSelector from '@/components/VariantSelector';
 import SpecificationsTable from '@/components/SpecificationsTable';
 
+interface Attribute {
+  key: string;
+  value: string;
+}
+
 interface Variant {
   _id: string;
   name?: string;
   price: number;
+  salePrice?: number;
   quantity: number;
-  imageUrl: string;
-  variationAttributes?: Record<string, string>;
+  imageUrl: string[]; // array for variant images
+  attributes?: Attribute[];
   activeOffer?: { discountPercentage: number };
 }
 
 interface Specification {
-  name: string;
+  key: string;
   value: string;
 }
 
@@ -26,15 +32,15 @@ interface ProductParent {
   _id: string;
   name: string;
   description: string;
-  shortDescription: string;
-  price: number;
+  brand?: string;
+  price?: number;
+  basePrice?: number;
+  salePrice?: number;
   category: { name: string };
-  imageUrl: string;
-  isParent: boolean;
+  subcategory?: { name: string };
+  imageUrl: string; // single string for non-variant product
+  hasVariants: boolean;
   specifications: Specification[];
-  colorImages?: { color: string; urls: string[] }[];
-  storages?: string[];
-  regions?: string[];
   activeOffer?: {
     offerName: string;
     discountPercentage: number;
@@ -54,34 +60,45 @@ export default function ProductDetailClient({ parent, variants }: Props) {
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(
     variants.length > 0 ? variants[0] : null
   );
-  const [selectedColorIdx, setSelectedColorIdx] = useState<number>(0);
-  const [selectedStorage, setSelectedStorage] = useState<string>('');
-  const [selectedRegion, setSelectedRegion] = useState<string>('');
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [activeTab, setActiveTab] = useState<Tab>('description');
   const [hasMismatch, setHasMismatch] = useState(false);
 
   const activeProductId = parent._id;
-  const basePrice = selectedVariant?.price ?? parent.price;
-  const defaultImage =
-    variants.length > 0 ? (variants[0].imageUrl || parent.imageUrl) : parent.imageUrl;
-  const displayImage =
-    selectedVariant?.imageUrl
-    || (selectedColorIdx != null && parent.colorImages?.[selectedColorIdx]?.urls?.[0])
-    || defaultImage;
+
+  // Price logic: salePrice takes priority over basePrice
+  const basePrice = selectedVariant
+    ? (selectedVariant.salePrice || selectedVariant.price)
+    : (parent.salePrice || parent.basePrice || parent.price || 0);
+  const originalPrice = selectedVariant
+    ? (selectedVariant.salePrice ? selectedVariant.price : null)
+    : (parent.salePrice ? (parent.basePrice || parent.price) : null);
+
   const offer = selectedVariant?.activeOffer || parent.activeOffer;
-  const isOutOfStock = selectedVariant ? selectedVariant.quantity === 0 : false;
-
-  const derivedColor = selectedVariant?.variationAttributes?.Color || selectedVariant?.variationAttributes?.color || '';
-  const derivedStorage = selectedVariant?.variationAttributes?.Storage || selectedVariant?.variationAttributes?.storage || '';
-  const derivedRegion = selectedVariant?.variationAttributes?.Region || selectedVariant?.variationAttributes?.region || '';
-
-  const selectedColor = parent.colorImages?.[selectedColorIdx]?.color || derivedColor;
-  const effectiveStorage = selectedStorage || derivedStorage;
-  const effectiveRegion = selectedRegion || derivedRegion;
-
   const discountedPrice = offer
     ? (basePrice * (1 - offer.discountPercentage / 100)).toFixed(2)
     : null;
+
+  const isOutOfStock = selectedVariant ? selectedVariant.quantity === 0 : false;
+
+  // Images: variant has imageUrl as string[], product has imageUrl as string
+  const variantImages: string[] = selectedVariant
+    ? (Array.isArray(selectedVariant.imageUrl) ? selectedVariant.imageUrl : (selectedVariant.imageUrl ? [selectedVariant.imageUrl as any] : []))
+    : [];
+  const displayImages = variantImages.length > 0 ? variantImages : (parent.imageUrl ? [parent.imageUrl] : []);
+  const displayImage = displayImages[activeImageIdx] || displayImages[0] || null;
+
+  // Reset image index when variant changes
+  const handleVariantSelect = (variant: Variant | null, isMismatch: boolean) => {
+    setSelectedVariant(variant);
+    setHasMismatch(isMismatch);
+    setActiveImageIdx(0);
+  };
+
+  // Derive selected attributes label from the chosen variant
+  const variantLabel = selectedVariant
+    ? (selectedVariant.attributes || []).map((a) => `${a.key}: ${a.value}`).join(' · ')
+    : '';
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'description', label: 'Description' },
@@ -93,21 +110,36 @@ export default function ProductDetailClient({ parent, variants }: Props) {
     <main className="min-h-screen py-12">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-          {/* Image */}
-          <div className="relative aspect-square overflow-hidden rounded-lg bg-slate-200">
-            {displayImage ? (
-              <Image
-                key={displayImage}
-                src={displayImage}
-                alt={parent.name}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover transition-all duration-300"
-                priority
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-slate-400">
-                No image
+          {/* Image Gallery */}
+          <div className="space-y-3">
+            <div className="relative aspect-square overflow-hidden rounded-lg bg-slate-200">
+              {displayImage ? (
+                <Image
+                  key={displayImage}
+                  src={displayImage}
+                  alt={parent.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover transition-all duration-300"
+                  priority
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-slate-400">No image</div>
+              )}
+            </div>
+
+            {/* Thumbnail strip (for variant images) */}
+            {displayImages.length > 1 && (
+              <div className="flex gap-2 flex-wrap">
+                {displayImages.map((url, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveImageIdx(i)}
+                    className={`relative w-16 h-16 rounded-lg overflow-hidden ring-2 transition-all ${activeImageIdx === i ? 'ring-primary' : 'ring-base-content/10 hover:ring-primary/50'}`}
+                  >
+                    <Image src={url} alt={`thumb-${i}`} fill className="object-cover" sizes="64px" />
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -121,109 +153,21 @@ export default function ProductDetailClient({ parent, variants }: Props) {
                 </p>
               )}
               <h1 className="mt-2 text-3xl font-bold">{parent.name}</h1>
-              {selectedVariant && (
-                <p className="text-sm text-base-content/60 mt-1">
-                  {Object.values(selectedVariant.variationAttributes || {}).join(' · ')}
-                </p>
+              {parent.brand && (
+                <p className="text-sm text-base-content/50 mt-0.5">by {parent.brand}</p>
+              )}
+              {variantLabel && (
+                <p className="text-sm text-base-content/60 mt-1">{variantLabel}</p>
               )}
             </div>
 
             {/* Variant Selector */}
-            <VariantSelector
-              variants={variants}
-              onSelect={(variant, isMismatch) => {
-                setSelectedVariant(variant);
-                setHasMismatch(isMismatch);
-              }}
-              defaultVariant={selectedVariant}
-            />
-
-            {/* Color Gallery */}
-            {parent.colorImages && parent.colorImages.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-sm font-medium text-base-content/70">Colors</span>
-                <div className="flex flex-wrap gap-2">
-                  {parent.colorImages.map((ci, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setSelectedColorIdx(idx)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                        selectedColorIdx === idx
-                          ? 'border-primary bg-primary/20 text-primary'
-                          : 'border-base-content/20 hover:border-primary/50'
-                      }`}
-                    >
-                      {ci.color}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex gap-2 overflow-x-auto py-1">
-                  {parent.colorImages[selectedColorIdx]?.urls.map((url, i) => (
-                    <button
-                      key={i}
-                      onClick={() => {
-                        const activeColor = parent.colorImages![selectedColorIdx];
-                        if (activeColor?.urls?.[i]) {
-                          setSelectedColorIdx(selectedColorIdx);
-                        }
-                      }}
-                      className="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 ring-1 ring-base-content/10 hover:ring-primary/50 transition-all"
-                    >
-                      <Image
-                        src={url}
-                        alt={`${parent.colorImages![selectedColorIdx].color} ${i + 1}`}
-                        fill
-                        className="object-cover"
-                        sizes="64px"
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Storage */}
-            {parent.storages && parent.storages.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-sm font-medium text-base-content/70">Storage</span>
-                <div className="flex flex-wrap gap-2">
-                  {parent.storages.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setSelectedStorage(s === selectedStorage ? '' : s)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                        selectedStorage === s
-                          ? 'border-primary bg-primary/20 text-primary'
-                          : 'border-base-content/20 hover:border-primary/50'
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Region */}
-            {parent.regions && parent.regions.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-sm font-medium text-base-content/70">Region</span>
-                <div className="flex flex-wrap gap-2">
-                  {parent.regions.map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setSelectedRegion(r === selectedRegion ? '' : r)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                        selectedRegion === r
-                          ? 'border-primary bg-primary/20 text-primary'
-                          : 'border-base-content/20 hover:border-primary/50'
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            {variants.length > 0 && (
+              <VariantSelector
+                variants={variants}
+                onSelect={handleVariantSelect}
+                defaultVariant={selectedVariant}
+              />
             )}
 
             {/* Price */}
@@ -232,13 +176,18 @@ export default function ProductDetailClient({ parent, variants }: Props) {
             ) : discountedPrice ? (
               <div className="flex items-center gap-3 flex-wrap">
                 <p className="text-2xl font-bold text-emerald-400">${discountedPrice}</p>
-                <p className="text-lg text-base-content/50 line-through">${basePrice}</p>
+                <p className="text-lg text-base-content/50 line-through">${Number(basePrice).toFixed(2)}</p>
                 <span className="badge badge-sm bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
                   {offer!.discountPercentage}% OFF
                 </span>
               </div>
+            ) : originalPrice ? (
+              <div className="flex items-center gap-3 flex-wrap">
+                <p className="text-2xl font-bold text-emerald-400">${Number(basePrice).toFixed(2)}</p>
+                <p className="text-lg text-base-content/50 line-through">${Number(originalPrice).toFixed(2)}</p>
+              </div>
             ) : (
-              <p className="text-2xl font-bold">${basePrice.toFixed(2)}</p>
+              <p className="text-2xl font-bold">${Number(basePrice).toFixed(2)}</p>
             )}
 
             {/* Add to Cart + Compare */}
@@ -248,9 +197,9 @@ export default function ProductDetailClient({ parent, variants }: Props) {
               ) : (
                 <CartComponent
                   productId={activeProductId}
-                  selectedColor={selectedColor}
-                  selectedStorage={effectiveStorage}
-                  selectedRegion={effectiveRegion}
+                  selectedColor={''}
+                  selectedStorage={''}
+                  selectedRegion={''}
                 />
               )}
               <CompareComponent productId={activeProductId} />
@@ -265,9 +214,7 @@ export default function ProductDetailClient({ parent, variants }: Props) {
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`tab tab-lg pb-2 ${
-                  activeTab === tab.key ? 'tab-active' : ''
-                }`}
+                className={`tab tab-lg pb-2 ${activeTab === tab.key ? 'tab-active' : ''}`}
               >
                 {tab.label}
               </button>
@@ -298,10 +245,7 @@ export default function ProductDetailClient({ parent, variants }: Props) {
                     <p className="text-base-content/70 leading-relaxed">
                       This product is covered by our standard warranty policy. For full details on
                       coverage, claims, and exclusions, please review our{' '}
-                      <a
-                        href="/warrenty-policy"
-                        className="text-primary hover:underline font-medium"
-                      >
+                      <a href="/warrenty-policy" className="text-primary hover:underline font-medium">
                         Warranty Policy
                       </a>
                       .

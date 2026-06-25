@@ -1,13 +1,48 @@
 import Inventory from '../models/inventoryModel.js';
+import Category from '../models/categoryModel.js';
+import Subcategory from '../models/subcategoryModel.js';
+import mongoose from 'mongoose';
 
-export async function getAllProducts(req, res) { //by cateogry
+export async function getAllProducts(req, res) { 
   try {
     const page = parseInt(req.query.page) || 1;
-    const limit = 10;
+    const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
 
-    const products = await Inventory.find()
+    const { category, subcategory } = req.query;
+    let filter = {};
+
+    if (category) {
+      if (mongoose.Types.ObjectId.isValid(category)) {
+        filter.category = category;
+      } else {
+        const regex = new RegExp('^' + category.replace(/-/g, ' ') + '$', 'i');
+        const categoryDoc = await Category.findOne({ name: regex });
+        if (categoryDoc) {
+          filter.category = categoryDoc._id;
+        } else {
+          return res.status(200).json({ success: true, products: [], message: 'Category not found' });
+        }
+      }
+    }
+
+    if (subcategory) {
+      if (mongoose.Types.ObjectId.isValid(subcategory)) {
+        filter.subcategory = subcategory;
+      } else {
+        const regex = new RegExp('^' + subcategory.replace(/-/g, ' ') + '$', 'i');
+        const subcategoryDoc = await Subcategory.findOne({ name: regex });
+        if (subcategoryDoc) {
+          filter.subcategory = subcategoryDoc._id;
+        } else {
+          return res.status(200).json({ success: true, products: [], message: 'Subcategory not found' });
+        }
+      }
+    }
+
+    const products = await Inventory.find(filter)
       .populate('category', 'name')
+      .populate('subcategory', 'name')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);

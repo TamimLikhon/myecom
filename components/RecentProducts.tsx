@@ -6,14 +6,18 @@ import ProductCard from './ProductCard';
 	interface Product {
 		_id: string;
 		name: string;
-		price: number;
-		imageUrl: string[];
-		Description: string;
-		category: string;
+		slug?: string;
+		basePrice?: number;
+		salePrice?: number;
+		quantity: number;
+		imageUrl?: string; // single string for non-variant product
+		description: string;
+		category: { _id: string; name: string } | string;
+		hasVariants?: boolean;
 	}
 
 	interface Props {
-		products : Product [];
+		products: Product[];
 	}
 
 export default function RecentProducts({ products }: Props) {

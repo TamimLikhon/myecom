@@ -1,16 +1,21 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-interface OfferProduct {
+interface ProductData {
 	_id: string;
 	name: string;
 	slug: string;
-	price: number;
-	imageUrl: string;
-	isParent?: boolean;
-	variantMinPrice?: number;
-	variantMaxPrice?: number;
-	variantCount?: number;
+	imageUrl: string[];
+	basePrice?: number;
+	salePrice?: number;
+	hasVariants?: boolean;
+	variants?: { price: number; salePrice?: number }[];
+}
+
+interface CategoryData {
+	_id: string;
+	name: string;
+	slug?: string;
 }
 
 interface ActiveOffer {
@@ -19,9 +24,9 @@ interface ActiveOffer {
 	discountPercentage: number;
 	offerstartDate: string;
 	offerendDate: string;
-	targetType: 'product' | 'category' | 'subcategory';
-	targetName: string;
-	products: OfferProduct[];
+	productId?: ProductData;
+	categoryId?: CategoryData;
+	subcategoryId?: CategoryData;
 }
 
 async function fetchActiveOffers(): Promise<ActiveOffer[]> {
@@ -54,10 +59,16 @@ function formatDate(d: string) {
 }
 
 function getOfferLink(offer: ActiveOffer) {
-	if (offer.targetType === 'product' && offer.products[0]?.slug) {
-		return `/products/${offer.products[0].slug}`;
+	if (offer.productId?.slug) {
+		return `/products/${offer.productId.slug}`;
 	}
-	return '/categorized';
+	if (offer.subcategoryId?.name) {
+		return `/products/category/all/${offer.subcategoryId.name.toLowerCase().replace(/\s+/g, '-')}`;
+	}
+	if (offer.categoryId?.name) {
+		return `/products/category/${offer.categoryId.name.toLowerCase().replace(/\s+/g, '-')}`;
+	}
+	return '/products';
 }
 
 export default async function ProductOffersPage() {
@@ -78,17 +89,37 @@ export default async function ProductOffersPage() {
 
 			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 				{offers.map((offer) => {
-					const img =
-						offer.products[0]?.imageUrl || null;
-					const product = offer.products[0];
-					const showFrom = product?.isParent && product.variantMinPrice != null;
-					const hasRange =
-						product?.isParent &&
-						product.variantMinPrice != null &&
-						product.variantMaxPrice != null &&
-						product.variantMinPrice !== product.variantMaxPrice;
+					const product = offer.productId;
+					const category = offer.categoryId;
+					const subcategory = offer.subcategoryId;
 
-					const displayPrice = showFrom ? product.variantMinPrice! : product?.price || 0;
+					let targetName = 'Multiple Items';
+					let targetType = 'General';
+					if (product) {
+						targetName = product.name;
+						targetType = 'product';
+					} else if (subcategory) {
+						targetName = subcategory.name;
+						targetType = 'subcategory';
+					} else if (category) {
+						targetName = category.name;
+						targetType = 'category';
+					}
+
+					const img = product?.imageUrl?.[0] || null;
+
+					let displayPrice = product?.salePrice || product?.basePrice || 0;
+					let hasRange = false;
+					let variantMinPrice = 0;
+					let variantMaxPrice = 0;
+
+					if (product?.hasVariants && product.variants?.length) {
+						const prices = product.variants.map((v) => v.salePrice || v.price);
+						variantMinPrice = Math.min(...prices);
+						variantMaxPrice = Math.max(...prices);
+						displayPrice = variantMinPrice;
+						hasRange = variantMinPrice !== variantMaxPrice;
+					}
 
 					return (
 						<Link
@@ -120,25 +151,26 @@ export default async function ProductOffersPage() {
 								</div>
 
 								<p className="text-sm text-slate-400">
-									{offer.targetType === 'product'
-										? `For: ${offer.targetName}`
-										: `Category: ${offer.targetName}`}
+									{targetType === 'product'
+										? `For Product: ${targetName}`
+										: `Category: ${targetName}`}
 								</p>
 
 								{product && (
 									<div className="mt-1">
 										{hasRange ? (
 											<p className="text-emerald-400 font-semibold">
-												${discountPrice(product.variantMinPrice!, offer.discountPercentage)} – ${discountPrice(product.variantMaxPrice!, offer.discountPercentage)}
+												${discountPrice(variantMinPrice, offer.discountPercentage)} – $
+												{discountPrice(variantMaxPrice, offer.discountPercentage)}
 											</p>
 										) : (
 											<p className="text-emerald-400 font-semibold">
-												{showFrom ? 'From ' : ''}${discountPrice(displayPrice, offer.discountPercentage)}
+												${discountPrice(displayPrice, offer.discountPercentage)}
 											</p>
 										)}
 										<p className="text-white/40 text-xs line-through">
 											{hasRange
-												? `$${formatPrice(product.variantMinPrice!)} – $${formatPrice(product.variantMaxPrice!)}`
+												? `$${formatPrice(variantMinPrice)} – $${formatPrice(variantMaxPrice)}`
 												: `$${formatPrice(displayPrice)}`}
 										</p>
 									</div>

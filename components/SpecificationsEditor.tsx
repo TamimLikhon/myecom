@@ -3,7 +3,7 @@
 import { FaPlus, FaTimes } from 'react-icons/fa';
 
 interface Spec {
-  name: string;
+  key: string;
   value: string;
 }
 
@@ -14,17 +14,15 @@ interface Props {
 
 export default function SpecificationsEditor({ specs, onChange }: Props) {
   const addRow = () => {
-    onChange([...specs, { name: '', value: '' }]);
+    onChange([...specs, { key: '', value: '' }]);
   };
 
   const removeRow = (index: number) => {
     onChange(specs.filter((_, i) => i !== index));
   };
 
-  const updateRow = (index: number, field: 'name' | 'value', val: string) => {
-    const next = specs.map((s, i) =>
-      i === index ? { ...s, [field]: val } : s
-    );
+  const updateRow = (index: number, field: 'key' | 'value', val: string) => {
+    const next = specs.map((s, i) => (i === index ? { ...s, [field]: val } : s));
     onChange(next);
   };
 
@@ -37,9 +35,9 @@ export default function SpecificationsEditor({ specs, onChange }: Props) {
         <div key={i} className="flex gap-2 items-center">
           <input
             className="input input-bordered input-sm rounded-lg w-2/5 bg-base-200"
-            placeholder="Name (e.g. Display)"
-            value={spec.name}
-            onChange={(e) => updateRow(i, 'name', e.target.value)}
+            placeholder="Key (e.g. Display)"
+            value={spec.key}
+            onChange={(e) => updateRow(i, 'key', e.target.value)}
           />
           <input
             className="input input-bordered input-sm rounded-lg flex-1 bg-base-200"

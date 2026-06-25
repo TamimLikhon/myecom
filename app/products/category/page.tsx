@@ -41,8 +41,8 @@ export default function CategorizedProduct() {
 				const catData = await catRes.json();
 				const prodData = await prodRes.json();
 
-				const categories = catData.data || [];
-				const products = prodData.products || [];
+				const categories = catData.data;
+				const products = prodData.products;
 
 				const catsWithProds = categories.map((category: { _id: string; name: string }) => ({
 					category,
@@ -81,7 +81,7 @@ export default function CategorizedProduct() {
 							<h2 className='text-2xl font-semibold mb-4'>{category.name}</h2>
 							<Link
 								className='text-primary underline flex items-center gap-2'
-								href={`/products/byCategory/${category?._id}`}>
+								href={`/products/category/${category?.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`}>
 								View Category <CgArrowRight />
 							</Link>
 						</div>

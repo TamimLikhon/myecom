@@ -24,17 +24,17 @@ interface Subcategory {
   categoryId: string;
 }
 
-function variantToEntry(v: any, index: number): VariantEntry {
+/** Map a backend variant to the frontend VariantEntry shape */
+function variantToEntry(v: any): VariantEntry {
   return {
     id: v._id || crypto.randomUUID(),
     name: v.name || '',
-    color: v.color || '',
-    storage: v.storage || '',
+    attributes: Array.isArray(v.attributes) ? v.attributes : [],
     price: v.price || 0,
+    salePrice: v.salePrice,
     quantity: v.quantity || 0,
-    imageFile: null,
-    imagePreview: v.imageUrl || null,
-    message: v.message || '',
+    imageFiles: [],
+    imagePreviews: Array.isArray(v.imageUrl) ? v.imageUrl : (v.imageUrl ? [v.imageUrl] : []),
   };
 }
 
@@ -57,17 +57,20 @@ export default function EditInventoryPage() {
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
-  const [name, setname] = useState('');
+  const [productName, setProductName] = useState('');
+  const [brand, setBrand] = useState('');
   const [description, setDescription] = useState('');
-  const [price, setPrice] = useState(0);
+  const [basePrice, setBasePrice] = useState(0);
+  const [salePrice, setSalePrice] = useState<number | undefined>(undefined);
   const [quantity, setQuantity] = useState(0);
   const [category, setCategory] = useState('');
   const [subcategory, setSubcategory] = useState('');
+  // For non-variant product: single image string
   const [imageUrl, setImageUrl] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [variantstatus, setVariantstatus] = useState(false);
-  const [specifications, setSpecifications] = useState<{ name: string; value: string }[]>([]);
+  const [hasVariants, setHasVariants] = useState(false);
+  const [specifications, setSpecifications] = useState<{ key: string; value: string }[]>([]);
   const [editVariants, setEditVariants] = useState<VariantEntry[]>([]);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
@@ -88,16 +91,23 @@ export default function EditInventoryPage() {
           return;
         }
         setCategories(cats);
-        setname(product.name);
+        setProductName(product.name || '');
+        setBrand(product.brand || '');
         setDescription(product.description || '');
-        setPrice(product.price || 0);
+        setBasePrice(product.basePrice || 0);
+        setSalePrice(product.salePrice);
         setQuantity(product.quantity || 0);
         setCategory(product.category?._id || product.category || '');
         setSubcategory(product.subcategory?._id || product.subcategory || '');
-        setImageUrl(product.imageUrl || '');
-        setImagePreview(product.imageUrl || null);
-        setVariantstatus(product.variantstatus || false);
-        setSpecifications(product.specifications || []);
+        setHasVariants(product.hasVariants || false);
+        setSpecifications(
+          Array.isArray(product.specifications) ? product.specifications : []
+        );
+
+        // imageUrl is a string for non-variant products
+        const imgUrl = typeof product.imageUrl === 'string' ? product.imageUrl : '';
+        setImageUrl(imgUrl);
+        setImagePreview(imgUrl || null);
 
         const variantsArray = Array.isArray(product.variants) ? product.variants : [];
         setEditVariants(variantsArray.map(variantToEntry));
@@ -135,42 +145,44 @@ export default function EditInventoryPage() {
     setIsError(false);
 
     try {
-      let parentImageUrl = imageUrl;
-      if (imageFile) {
-        parentImageUrl = await uploadFile(imageFile, 'inventory');
+      // Single image upload for non-variant product
+      let finalImageUrl = imageUrl;
+      if (!hasVariants && imageFile) {
+        finalImageUrl = await uploadFile(imageFile, 'inventory');
       }
 
+      // Variant images: each variant gets an array of URLs
       const variantPromises = editVariants.map(async (v) => {
-        let variantImageUrl = v.imagePreview || '';
-        if (v.imageFile) {
-          variantImageUrl = await uploadFile(v.imageFile, 'inventory');
-        }
+        const uploadedUrls: string[] = await Promise.all(
+          (v.imageFiles || []).map((f) => uploadFile(f, 'inventory'))
+        );
+        const allImages = [...(v.imagePreviews || []), ...uploadedUrls];
         return {
           name: v.name,
-          color: v.color,
-          storage: v.storage,
+          attributes: v.attributes,
           price: v.price,
+          salePrice: v.salePrice,
           quantity: v.quantity,
-          imageUrl: variantImageUrl,
-          message: v.message,
+          imageUrl: allImages, // array for variants
         };
       });
       const variants = await Promise.all(variantPromises);
-      const hasVariants = variantstatus && variants.length > 0;
 
       const res = await apiFetch(`/api/inventory/update/${id}`, {
         method: 'PUT',
         body: JSON.stringify({
-          name,
+          name: productName,
+          brand,
           description,
-          price: hasVariants ? 0 : Number(price),
-          quantity: hasVariants ? 0 : Number(quantity),
+          basePrice: hasVariants ? undefined : basePrice,
+          salePrice: hasVariants ? undefined : salePrice,
+          quantity: hasVariants ? 0 : quantity,
           category,
-          subcategory: subcategory || '',
-          imageUrl: parentImageUrl,
-          variantstatus,
+          subcategory: subcategory || undefined,
+          imageUrl: hasVariants ? undefined : finalImageUrl, // string only for non-variant
+          hasVariants: hasVariants && variants.length > 0,
           specifications,
-          variants,
+          variants: hasVariants ? variants : [],
         }),
       });
 
@@ -191,11 +203,10 @@ export default function EditInventoryPage() {
 
   if (status === 'loading' || loading) return <Loader />;
   if (session?.user?.role !== 'admin') return <MsgShower msg="You are not admin!" />;
-  if (isError && !name) return <MsgShower msg={message} />;
+  if (isError && !productName) return <MsgShower msg={message} />;
 
   const inputClasses = 'w-full rounded-xl bg-base-300/50 border border-base-content/10 px-4 py-3 text-sm placeholder:text-base-content/40 focus:border-primary/50 focus:bg-base-300 focus:ring-1 focus:ring-primary/30 transition-all duration-200 outline-none';
   const selectClasses = 'select rounded-xl bg-base-300/50 border border-base-content/10 text-sm focus:border-primary/50 focus:bg-base-300 focus:ring-1 focus:ring-primary/30 transition-all duration-200 w-full';
-  const hasVariants = variantstatus && editVariants.length > 0;
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
@@ -209,7 +220,7 @@ export default function EditInventoryPage() {
           </div>
           <div>
             <h2 className="font-bold text-xl text-white">Edit Product</h2>
-            <p className="text-sm text-base-content/60">{name}</p>
+            <p className="text-sm text-base-content/60">{productName}</p>
           </div>
         </div>
         <button className="btn btn-primary rounded-xl gap-2 px-6 h-10 min-h-0 font-medium text-sm" onClick={handleSave} disabled={saving}>
@@ -225,12 +236,12 @@ export default function EditInventoryPage() {
 
       <div className="card bg-base-100 border border-base-content/10 shadow-xl rounded-2xl">
         <div className="card-body p-6 space-y-5">
-          <div className={`grid grid-cols-1 ${variantstatus ? '' : 'lg:grid-cols-2'} gap-5`}>
-            <label className={`form-control gap-2 ${variantstatus ? 'lg:col-span-2' : ''}`}>
+          <div className={`grid grid-cols-1 ${hasVariants ? '' : 'lg:grid-cols-2'} gap-5`}>
+            <label className={`form-control gap-2 ${hasVariants ? 'lg:col-span-2' : ''}`}>
               <span className="text-sm font-medium text-base-content/80">Product Name</span>
-              <input className={inputClasses} value={name} onChange={(e) => setname(e.target.value)} />
+              <input className={inputClasses} value={productName} onChange={(e) => setProductName(e.target.value)} />
             </label>
-            {!variantstatus && (
+            {!hasVariants && (
               <label className="form-control gap-2">
                 <span className="text-sm font-medium text-base-content/80">Image</span>
                 <div>
@@ -245,30 +256,43 @@ export default function EditInventoryPage() {
             )}
           </div>
 
+          {/* Brand */}
+          <label className="form-control gap-2">
+            <span className="text-sm font-medium text-base-content/80">Brand</span>
+            <input className={inputClasses} value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="e.g. Apple, Samsung" />
+          </label>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <label className="form-control gap-2">
               <span className="text-sm font-medium text-base-content/80">Category</span>
               <select className={selectClasses} value={category} onChange={(e) => handleCategoryChange(e.target.value)}>
                 <option value="">Select category</option>
-                {categories.map((cat) => (<option key={cat._id} value={cat._id}>{cat.name}</option>))}
+                {categories.map((cat) => <option key={cat._id} value={cat._id}>{cat.name}</option>)}
               </select>
             </label>
             <label className="form-control gap-2">
               <span className="text-sm font-medium text-base-content/80">Subcategory</span>
               <select className={selectClasses} value={subcategory} disabled={subcategories.length === 0} onChange={(e) => setSubcategory(e.target.value)}>
                 <option value="">None</option>
-                {subcategories.map((sub) => (<option key={sub._id} value={sub._id}>{sub.name}</option>))}
+                {subcategories.map((sub) => <option key={sub._id} value={sub._id}>{sub.name}</option>)}
               </select>
             </label>
           </div>
 
           {!hasVariants && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               <label className="form-control gap-2">
-                <span className="text-sm font-medium text-base-content/80">Price</span>
+                <span className="text-sm font-medium text-base-content/80">Base Price</span>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base-content/50 text-sm">$</span>
-                  <input type="number" step="0.01" min="0" className={`${inputClasses} pl-8`} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+                  <input type="number" step="0.01" min="0" className={`${inputClasses} pl-8`} value={basePrice} onChange={(e) => setBasePrice(Number(e.target.value))} />
+                </div>
+              </label>
+              <label className="form-control gap-2">
+                <span className="text-sm font-medium text-base-content/80">Sale Price</span>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base-content/50 text-sm">$</span>
+                  <input type="number" step="0.01" min="0" className={`${inputClasses} pl-8`} value={salePrice || ''} onChange={(e) => setSalePrice(e.target.value ? Number(e.target.value) : undefined)} />
                 </div>
               </label>
               <label className="form-control gap-2">
@@ -279,11 +303,11 @@ export default function EditInventoryPage() {
           )}
 
           <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={variantstatus} onChange={(e) => { setVariantstatus(e.target.checked); if (!e.target.checked) setEditVariants([]); }} />
-            <span className="text-sm text-base-content/70">Has variants <span className="text-base-content/40">(colors, storage, different prices)</span></span>
+            <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={hasVariants} onChange={(e) => { setHasVariants(e.target.checked); if (!e.target.checked) setEditVariants([]); }} />
+            <span className="text-sm text-base-content/70">Has variants <span className="text-base-content/40">(dynamic attributes — each variant has multiple images)</span></span>
           </label>
 
-          {variantstatus && <VariantEditor variants={editVariants} onChange={setEditVariants} />}
+          {hasVariants && <VariantEditor variants={editVariants} onChange={setEditVariants} />}
 
           <div>
             <span className="text-sm font-medium text-base-content/80 block mb-3">Specifications</span>
@@ -294,12 +318,6 @@ export default function EditInventoryPage() {
             <span className="text-sm font-medium text-base-content/80 block mb-2">Description</span>
             <TipTap content={description} onChange={setDescription} description="Full product description" />
           </div>
-
-          {!variantstatus && imagePreview && (
-            <div className="relative w-40 h-40 rounded-xl overflow-hidden ring-1 ring-base-content/10">
-              <Image src={imagePreview} alt={name} fill className="object-cover" />
-            </div>
-          )}
         </div>
       </div>
     </div>

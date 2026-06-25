@@ -3,12 +3,14 @@
 import { useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 
-interface Product {
+export interface Product {
   _id: string;
   name: string;
-  price: number;
+  basePrice?: number;
+  salePrice?: number;
+  price?: number; // fallback
   quantity: number;
-  imageUrl?: string;
+  imageUrl?: string; // single string for non-variant products
 }
 
 export interface CartItem {
@@ -46,7 +48,7 @@ export default function ProductSearchSidebar({
     timeoutRef.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const result = await apiFetch<Product[]>('/api/inventory/search', { params: { q: query } });
+        const result = await apiFetch<Product[]>('/api/inventory/search', { params: { query } });
         if (result.success && result.data) {
           setSearchResults(result.data);
         }
@@ -63,64 +65,89 @@ export default function ProductSearchSidebar({
     return item ? item.quantity : 0;
   };
 
+  const getDisplayPrice = (product: Product) => {
+    const p = product.salePrice || product.basePrice || product.price || 0;
+    return Number(p).toFixed(2);
+  };
+
+  const getStock = (product: Product) => product.quantity ?? 0;
+
+
   return (
-    <div className='w-80 bg-base-100 shadow-xl rounded-md flex flex-col min-h-[calc(100vh-120px)] max-h-[calc(100vh-120px)]'>
-      <div className='p-4 border-b border-slate-600'>
-        <h3 className='text-white font-bold text-lg mb-3'>Product Search</h3>
-        <input
-          className='block bg-slate-700 outline-none rounded-md placeholder:text-sm placeholder:text-[#989DBB] focus:ring-0! focus:border px-3 py-2.5 w-full text-white'
-          type='text'
-          placeholder='Search product...'
-          value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
-        />
+    <div className='w-80 bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col min-h-[calc(100vh-120px)] max-h-[calc(100vh-120px)]'>
+      {/* Header */}
+      <div className='p-4 border-b border-gray-100'>
+        <h3 className='text-gray-900 font-bold text-base mb-1'>Product Search</h3>
+        <p className='text-xs text-gray-400 mb-3'>Type a product name to find it</p>
+        <div className='relative'>
+          <svg className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
+            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
+          </svg>
+          <input
+            className='w-full pl-9 pr-3 py-2.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors'
+            type='text'
+            placeholder='e.g. Blue T-Shirt...'
+            value={searchQuery}
+            onChange={(e) => handleSearch(e.target.value)}
+          />
+        </div>
       </div>
 
+      {/* Results */}
       <div className='flex-1 overflow-y-auto'>
         {searchQuery.length < 1 ? (
-          <div className='p-4 text-sm text-gray-400'>Type to search products</div>
+          <div className='flex flex-col items-center justify-center h-32 text-gray-400 gap-2'>
+            <svg className='h-8 w-8 opacity-40' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
+              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={1.5} d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z' />
+            </svg>
+            <p className='text-xs'>Type to search products</p>
+          </div>
         ) : searching ? (
-          <div className='p-4 text-sm text-gray-400'>Searching...</div>
+          <div className='flex items-center justify-center h-24 gap-2 text-gray-400 text-sm'>
+            <svg className='animate-spin h-4 w-4 text-blue-500' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'>
+              <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
+              <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z'></path>
+            </svg>
+            Searching...
+          </div>
         ) : searchResults.length < 1 ? (
-          <div className='p-4 text-sm text-gray-400'>No products found</div>
+          <div className='flex flex-col items-center justify-center h-24 text-gray-400 gap-1'>
+            <p className='text-sm'>No products found</p>
+            <p className='text-xs'>Try a different keyword</p>
+          </div>
         ) : (
           searchResults.map((product) => {
             const cartQty = getCartQuantity(product._id);
+            const stock = getStock(product);
             return (
-              <div
-                key={product._id}
-                className='p-3 border-b border-slate-600 last:border-0 hover:bg-slate-600 transition-colors'>
-                <div className='font-medium text-white text-sm'>{product.name}</div>
-                <div className='flex justify-between items-center mt-1'>
-                  <div>
-                    <span className='text-xs text-gray-400'>Stock: {product.quantity}</span>
-                    <span className='text-xs text-green-400 font-bold ml-3'>${product.price}</span>
+              <div key={product._id} className='p-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors'>
+                <div className='font-semibold text-gray-900 text-sm leading-tight'>{product.name}</div>
+                <div className='flex justify-between items-center mt-2'>
+                  <div className='flex items-center gap-3'>
+                    <span className='text-[11px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded font-medium'>
+                      Stock: {stock}
+                    </span>
+                    <span className='text-sm text-green-700 font-bold'>${getDisplayPrice(product)}</span>
                   </div>
                   {cartQty > 0 ? (
                     <div className='flex items-center gap-1'>
                       <button
-                        className='btn btn-xs bg-red-700 text-white border-none hover:bg-red-600'
-                        onClick={() =>
-                          onUpdateQuantity(product._id, Math.max(0, cartQty - 1))
-                        }>
-                        -
+                        className='w-6 h-6 flex items-center justify-center border border-red-200 rounded text-red-600 hover:bg-red-50 text-sm font-bold transition-colors'
+                        onClick={() => onUpdateQuantity(product._id, Math.max(0, cartQty - 1))}>
+                        −
                       </button>
-                      <span className='text-xs text-white font-bold min-w-5 text-center'>
-                        {cartQty}
-                      </span>
+                      <span className='text-sm text-gray-900 font-bold min-w-6 text-center'>{cartQty}</span>
                       <button
-                        className='btn btn-xs bg-green-700 text-white border-none hover:bg-green-600'
-                        onClick={() =>
-                          onUpdateQuantity(product._id, Math.min(product.quantity, cartQty + 1))
-                        }>
+                        className='w-6 h-6 flex items-center justify-center border border-blue-200 rounded text-blue-600 hover:bg-blue-50 text-sm font-bold transition-colors'
+                        onClick={() => onUpdateQuantity(product._id, Math.min(stock, cartQty + 1))}>
                         +
                       </button>
                     </div>
                   ) : (
                     <button
-                      className='btn btn-xs bg-blue-600 text-white border-none hover:bg-blue-500'
+                      className='text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1 rounded-lg transition-colors'
                       onClick={() => onAddToCart(product)}>
-                      Add
+                      + Add
                     </button>
                   )}
                 </div>
@@ -130,29 +157,33 @@ export default function ProductSearchSidebar({
         )}
       </div>
 
+      {/* Cart Summary */}
       {cart.length > 0 && (
-        <div className='border-t border-slate-600 p-3'>
+        <div className='border-t border-gray-200 bg-gray-50 p-3 rounded-b-xl'>
           <div className='flex items-center justify-between mb-2'>
-            <h4 className='text-white font-bold text-sm'>
-              Cart ({cart.reduce((sum, c) => sum + c.quantity, 0)})
+            <h4 className='text-gray-800 font-bold text-sm'>
+              Cart &nbsp;
+              <span className='bg-blue-100 text-blue-700 text-xs font-semibold px-1.5 py-0.5 rounded-full'>
+                {cart.reduce((sum, c) => sum + c.quantity, 0)}
+              </span>
             </h4>
-            <span className='text-green-400 text-xs font-bold'>
-              ${cart.reduce((sum, c) => sum + c.product.price * c.quantity, 0).toFixed(2)}
+            <span className='text-green-700 text-sm font-bold'>
+              ${cart.reduce((sum, c) => sum + (c.product.salePrice || c.product.basePrice || c.product.price || 0) * c.quantity, 0).toFixed(2)}
             </span>
           </div>
           <div className='max-h-36 overflow-y-auto space-y-1'>
             {cart.map((item) => (
               <div
                 key={item.product._id}
-                className='flex items-center justify-between bg-slate-700 rounded p-1.5'>
+                className='flex items-center justify-between bg-white border border-gray-100 rounded-lg px-2.5 py-1.5'>
                 <div className='flex-1 min-w-0'>
-                  <div className='text-white text-xs truncate'>{item.product.name}</div>
+                  <div className='text-gray-800 text-xs font-medium truncate'>{item.product.name}</div>
                   <div className='text-gray-400 text-[10px]'>
-                    {item.quantity} × ${item.product.price}
+                    {item.quantity} × ${(item.product.salePrice || item.product.basePrice || item.product.price || 0).toFixed(2)}
                   </div>
                 </div>
                 <button
-                  className='text-red-500 hover:text-red-400 text-xs ml-2'
+                  className='text-red-400 hover:text-red-600 text-xs ml-2 transition-colors font-bold'
                   onClick={() => onRemoveFromCart(item.product._id)}>
                   ✕
                 </button>

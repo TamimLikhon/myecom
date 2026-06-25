@@ -2,16 +2,19 @@
 
 import { useMemo, useState, useEffect } from 'react';
 
+interface Attribute {
+  key: string;
+  value: string;
+}
+
 interface VariantData {
   _id: string;
   name?: string;
-  name?: string;
-  color?: string;
-  storage?: string;
   price: number;
+  salePrice?: number;
   quantity: number;
-  imageUrl: string;
-  variationAttributes?: Record<string, string>;
+  imageUrl: string[];
+  attributes?: Attribute[];
   activeOffer?: { discountPercentage: number };
 }
 
@@ -25,52 +28,56 @@ function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function getAttr(v: VariantData, key: string): string | undefined {
-  if (v.variationAttributes) {
-    const match = Object.entries(v.variationAttributes).find(
-      ([k]) => k.toLowerCase() === key.toLowerCase()
-    );
-    if (match) return String(match[1]);
-  }
-  const direct = (v as any)[key] ?? (v as any)[key.toLowerCase()];
-  return direct ? String(direct) : undefined;
-}
-
-const DISPLAY_ATTRS = ['color', 'storage', 'name', 'region', 'variant'];
-
 export default function VariantSelector({ variants, onSelect, defaultVariant }: Props) {
-  const attributeNames = useMemo(() => {
-    const available = new Set<string>();
+  // Collect all unique attribute keys across all variants
+  const attributeKeys = useMemo(() => {
+    const keys = new Set<string>();
     for (const v of variants) {
-      for (const attr of DISPLAY_ATTRS) {
-        const val = getAttr(v, attr);
-        if (val) available.add(attr);
+      for (const attr of v.attributes || []) {
+        if (attr.key) keys.add(attr.key);
       }
     }
-    return Array.from(available);
+    return Array.from(keys);
   }, [variants]);
 
+  // Map of key → available values
+  const attributeValues = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const key of attributeKeys) {
+      const values = new Set<string>();
+      for (const v of variants) {
+        const attr = (v.attributes || []).find((a) => a.key === key);
+        if (attr?.value) values.add(attr.value);
+      }
+      map[key] = Array.from(values);
+    }
+    return map;
+  }, [variants, attributeKeys]);
+
+  // Track selected values per attribute key
   const [selected, setSelected] = useState<Record<string, string>>(() => {
     if (defaultVariant) {
-      const attrs: Record<string, string> = {};
-      for (const attr of attributeNames) {
-        const val = getAttr(defaultVariant, attr);
-        if (val) attrs[attr] = val;
+      const initial: Record<string, string> = {};
+      for (const attr of defaultVariant.attributes || []) {
+        if (attr.key) initial[attr.key] = attr.value;
       }
-      return attrs;
+      return initial;
     }
     return {};
   });
 
+  // Find the variant matching all selected attribute values
   const matchingVariant = useMemo(() => {
     const keys = Object.keys(selected);
     if (keys.length === 0) return null;
-    return variants.find((v) =>
-      keys.every((key) => {
-        const val = getAttr(v, key);
-        return val === selected[key];
-      })
-    ) || null;
+    return (
+      variants.find((v) =>
+        keys.every((key) => {
+          const attr = (v.attributes || []).find((a) => a.key === key);
+          return attr?.value === selected[key];
+        })
+      ) || null
+    );
   }, [selected, variants]);
 
   const isMismatch = Object.keys(selected).length > 0 && !matchingVariant;
@@ -79,41 +86,24 @@ export default function VariantSelector({ variants, onSelect, defaultVariant }: 
     onSelect(matchingVariant, isMismatch);
   }, [matchingVariant, isMismatch, onSelect]);
 
-  const attributeValues = useMemo(() => {
-    const map: Record<string, string[]> = {};
-    for (const attr of attributeNames) {
-      const values = new Set<string>();
-      for (const v of variants) {
-        const val = getAttr(v, attr);
-        if (val) values.add(val);
-      }
-      map[attr] = Array.from(values);
-    }
-    return map;
-  }, [variants, attributeNames]);
-
-  if (attributeNames.length === 0) return null;
+  if (attributeKeys.length === 0) return null;
 
   return (
     <div className="space-y-4">
-      {attributeNames.map((attrName) => {
-        const values = attributeValues[attrName];
+      {attributeKeys.map((key) => {
+        const values = attributeValues[key];
         if (!values || values.length === 0) return null;
-
         return (
-          <div key={attrName}>
-            <p className="text-sm font-semibold text-base-content/80 mb-2">
-              {capitalize(attrName)}
-            </p>
+          <div key={key}>
+            <p className="text-sm font-semibold text-base-content/80 mb-2">{capitalize(key)}</p>
             <div className="flex flex-wrap gap-2">
               {values.map((value) => {
-                const isSelected = selected[attrName] === value;
-
+                const isSelected = selected[key] === value;
                 return (
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setSelected((prev) => ({ ...prev, [attrName]: value }))}
+                    onClick={() => setSelected((prev) => ({ ...prev, [key]: value }))}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
                       isSelected
                         ? 'bg-primary/20 border-primary text-primary shadow-sm'
@@ -128,10 +118,14 @@ export default function VariantSelector({ variants, onSelect, defaultVariant }: 
           </div>
         );
       })}
-      {attributeNames.length > 0 && (
+
+      {attributeKeys.length > 0 && (
         <div className="min-h-5 leading-5">
           {matchingVariant && matchingVariant.quantity === 0 && (
             <span className="text-error text-sm font-medium">Out of stock</span>
+          )}
+          {isMismatch && (
+            <span className="text-warning text-sm font-medium">This combination is not available</span>
           )}
         </div>
       )}

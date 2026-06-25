@@ -18,13 +18,12 @@ export default function VariantEditor({ variants, onChange }: Props) {
       {
         id: crypto.randomUUID(),
         name: '',
-        color: '',
-        storage: '',
+        attributes: [],
         price: 0,
+        salePrice: undefined,
         quantity: 0,
-        imageFile: null,
-        imagePreview: null,
-        message: '',
+        imageFiles: [],
+        imagePreviews: [],
       },
     ]);
   };
@@ -54,7 +53,7 @@ export default function VariantEditor({ variants, onChange }: Props) {
         <div className="card bg-base-200/30 border border-dashed border-base-content/20 rounded-xl">
           <div className="card-body py-6 text-center">
             <p className="text-sm text-base-content/50">
-              No variants added. Add variants to sell this product with different colors, storage, or prices.
+              No variants added. Add variants with dynamic attributes (e.g. Color, Storage, Region).
             </p>
           </div>
         </div>

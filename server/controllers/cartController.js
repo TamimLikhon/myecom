@@ -34,7 +34,7 @@ export async function addToCart(req, res) {
 
     const populatedItem = await Cart.findOne({ _id: cartItem._id }).populate({
       path: 'productId',
-      select: 'name price imageUrl slug variants',
+      select: 'name basePrice salePrice imageUrl slug variants',
     });
 
     res.status(200).json({ success: true, message: 'Added to cart', data: populatedItem });
@@ -50,7 +50,7 @@ export async function getCart(req, res) {
   try {
     const cartItems = await Cart.find({ userId }).populate({
       path: 'productId',
-      select: 'name price imageUrl slug variants',
+      select: 'name basePrice salePrice imageUrl slug variants',
     });
 
     const enriched = cartItems.map((item) => {

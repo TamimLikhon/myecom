@@ -8,13 +8,14 @@ import SubmitButton from '@/components/SubmitButton';
 import TipTap from '@/components/TipTap';
 import SpecificationsEditor from '@/components/SpecificationsEditor';
 import VariantEditor from '@/components/VariantEditor';
-import type { VariantEntry } from '@/components/VariantEditor';
+import { VariantEntry } from '@/components/VariantEditor';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
   FaBox, FaPlus, FaEdit, FaTrash, FaTimes, FaChevronDown, FaChevronUp,
 } from 'react-icons/fa';
+import { FiPackage } from 'react-icons/fi';
 import { apiFetch } from '@/lib/api';
 
 interface Category {
@@ -47,23 +48,71 @@ export default function InventoryPage() {
   const [addContent, setAddContent] = useState('');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [addFile, setAddFile] = useState<File | null>(null);
-  const [specifications, setSpecifications] = useState<{ name: string; value: string }[]>([]);
+  const [specifications, setSpecifications] = useState<{ key: string; value: string }[]>([]);
   const [hasVariants, setHasVariants] = useState(false);
   const [variantRows, setVariantRows] = useState<VariantEntry[]>([]);
   const [expandedVariants, setExpandedVariants] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [filterCategory, setFilterCategory] = useState<string>('');
+  const [filterSubcategory, setFilterSubcategory] = useState<string>('');
+  const [filterSubcategoriesList, setFilterSubcategoriesList] = useState<Subcategory[]>([]);
+  const [viewMode, setViewMode] = useState<'all' | 'categorized'>('all');
 
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLParagraphElement>(null);
   const failedRef = useRef<HTMLParagraphElement>(null);
 
+  const fetchInventoryWithFilters = async (categoryId: string, subcategoryId: string, vMode: 'all' | 'categorized') => {
+    let endpoint = '/api/inventory';
+    if (subcategoryId) endpoint = `/api/inventory/subcategory/${subcategoryId}`;
+    else if (categoryId) endpoint = `/api/inventory/category/${categoryId}`;
+    else if (vMode === 'categorized') endpoint = '/api/inventory/categorized';
+
+    const res = await apiFetch<any>(endpoint);
+    return res.success ? (res.data || []) : [];
+  };
+
   const refreshInventory = async () => {
     try {
-      const res = await apiFetch<any[]>('/api/inventory');
-      if (res.success && res.data) setInventory(res.data);
+      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, viewMode);
+      setInventory(data);
     } catch (e) {
       console.log(e);
     }
+  };
+
+  const handleFilterCategoryChange = async (categoryId: string) => {
+    setFilterCategory(categoryId);
+    setFilterSubcategory('');
+
+    if (categoryId) {
+      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`);
+      if (res.success && res.data) setFilterSubcategoriesList(res.data);
+      else setFilterSubcategoriesList([]);
+    } else {
+      setFilterSubcategoriesList([]);
+    }
+
+    try {
+      const data = await fetchInventoryWithFilters(categoryId, '', viewMode);
+      setInventory(data);
+    } catch(e) { console.log(e); }
+  };
+
+  const handleFilterSubcategoryChange = async (subcategoryId: string) => {
+    setFilterSubcategory(subcategoryId);
+    try {
+      const data = await fetchInventoryWithFilters(filterCategory, subcategoryId, viewMode);
+      setInventory(data);
+    } catch(e) { console.log(e); }
+  };
+
+  const handleViewModeChange = async (mode: 'all' | 'categorized') => {
+    setViewMode(mode);
+    try {
+      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, mode);
+      setInventory(data);
+    } catch(e) { console.log(e); }
   };
 
   useEffect(() => {
@@ -85,12 +134,8 @@ export default function InventoryPage() {
     fetchData();
   }, []);
 
-  if (status === 'loading') {
-    return <Loader />;
-  }
-  if (session?.user?.role !== 'admin') {
-    return <MsgShower msg={'You are not admin!'} />;
-  }
+  if (status === 'loading') return <Loader />;
+  if (session?.user?.role !== 'admin') return <MsgShower msg={'You are not admin!'} />;
 
   const handleAddCategoryChange = async (categoryId: string) => {
     if (categoryId) {
@@ -124,30 +169,32 @@ export default function InventoryPage() {
 
     const form = e.currentTarget;
     const name = (form.elements.namedItem('name') as HTMLInputElement).value;
+    const brand = (form.elements.namedItem('brand') as HTMLInputElement)?.value || '';
     const categoryVal = (form.elements.namedItem('category') as HTMLSelectElement).value;
-    const subcategoryVal = (form.elements.namedItem('subcategory') as HTMLSelectElement).value || '';
-    const priceVal = hasVariants ? 0 : parseFloat((form.elements.namedItem('price') as HTMLInputElement)?.value || '0');
+    const subcategoryVal = (form.elements.namedItem('subcategory') as HTMLSelectElement)?.value || '';
+    const basePriceVal = hasVariants ? undefined : parseFloat((form.elements.namedItem('basePrice') as HTMLInputElement)?.value || '0');
+    const salePriceVal = hasVariants ? undefined : parseFloat((form.elements.namedItem('salePrice') as HTMLInputElement)?.value || '0') || undefined;
     const quantityVal = hasVariants ? 0 : parseInt((form.elements.namedItem('quantity') as HTMLInputElement)?.value || '0');
 
     try {
-      let parentImageUrl = '';
-      if (addFile) {
-        parentImageUrl = await uploadFile(addFile, 'inventory');
+      let productImageUrl = '';
+      if (!hasVariants && addFile) {
+        productImageUrl = await uploadFile(addFile, 'inventory');
       }
 
       const variantPromises = variantRows.map(async (row) => {
-        let vUrl = parentImageUrl;
-        if (row.imageFile) {
-          vUrl = await uploadFile(row.imageFile, 'inventory');
-        }
+        const uploadedUrls: string[] = await Promise.all(
+          (row.imageFiles || []).map((f) => uploadFile(f, 'inventory'))
+        );
+        const allImages = [...(row.imagePreviews || []), ...uploadedUrls];
+
         return {
           name: row.name,
-          color: row.color,
-          storage: row.storage,
+          attributes: row.attributes,
           price: row.price,
+          salePrice: row.salePrice,
           quantity: row.quantity,
-          imageUrl: vUrl,
-          message: row.message,
+          imageUrl: allImages,
         };
       });
       const variants = await Promise.all(variantPromises);
@@ -156,15 +203,17 @@ export default function InventoryPage() {
         method: 'POST',
         body: JSON.stringify({
           name,
+          brand,
           description: addContent,
-          price: priceVal,
+          basePrice: basePriceVal,
+          salePrice: salePriceVal,
           quantity: quantityVal,
           category: categoryVal,
-          subcategory: subcategoryVal,
-          imageUrl: parentImageUrl || (variants.length > 0 ? variants[0].imageUrl : ''),
-          variantstatus: hasVariants && variants.length > 0,
+          subcategory: subcategoryVal || undefined,
+          imageUrl: hasVariants ? undefined : productImageUrl,
+          hasVariants: hasVariants && variants.length > 0,
           specifications,
-          variants,
+          variants: hasVariants ? variants : [],
         }),
       });
 
@@ -190,66 +239,84 @@ export default function InventoryPage() {
     }
   };
 
-  const inputClasses = 'w-full rounded-xl bg-base-300/50 border border-base-content/10 px-4 py-3 text-sm placeholder:text-base-content/40 focus:border-primary/50 focus:bg-base-300 focus:ring-1 focus:ring-primary/30 transition-all duration-200 outline-none';
-  const selectClasses = 'select rounded-xl bg-base-300/50 border border-base-content/10 text-sm focus:border-primary/50 focus:bg-base-300 focus:ring-1 focus:ring-primary/30 transition-all duration-200 w-full';
+  const inputClasses = 'w-full rounded-xl bg-white border border-gray-200 px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200 outline-none';
+  const selectClasses = 'w-full rounded-xl bg-white border border-gray-200 px-4 py-3 text-sm text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200 outline-none';
+
+  const qtyBadge = (qty: number) => {
+    if (qty > 10) return 'bg-green-100 text-green-700';
+    if (qty > 0) return 'bg-amber-100 text-amber-700';
+    return 'bg-red-100 text-red-700';
+  };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10">
-            <FaBox className="w-6 h-6 text-primary" />
-          </div>
-          <div>
-            <h2 className="font-bold text-2xl text-white">Inventory</h2>
-            <p className="text-sm text-base-content/60 mt-0.5">Manage your product inventory</p>
-          </div>
-        </div>
-        <button
-          onClick={() => {
-            setShowForm(!showForm);
-            setAddContent('');
-            setAddSubcategories([]);
-            setSpecifications([]);
-            setHasVariants(false);
-            setVariantRows([]);
-          }}
-          className="btn btn-primary rounded-xl gap-2 px-6 h-12 min-h-0 font-medium text-sm shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all duration-200">
-          {showForm ? (
-            <><FaTimes className="w-4 h-4" /> Cancel</>
-          ) : (
-            <><FaPlus className="w-4 h-4" /> Add Product</>
-          )}
-        </button>
-      </div>
+    <div className="min-h-screen bg-white">
+      <div className="max-w-7xl mx-auto px-6 py-10 space-y-8">
 
-      {showForm && (
-        <div className="card bg-base-100 border border-base-content/10 shadow-xl rounded-2xl overflow-hidden">
-          <div className="card-body p-0">
-            <div className="flex items-center gap-3 px-6 py-4 border-b border-base-content/10 bg-base-200/50">
-              <div className="p-1.5 rounded-lg bg-success/10">
-                <FaPlus className="w-4 h-4 text-success" />
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-100">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50">
+              <FaBox className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Inventory</h1>
+              <p className="text-sm text-gray-500 mt-0.5">Manage your products</p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setShowForm(!showForm);
+              setAddContent('');
+              setAddSubcategories([]);
+              setSpecifications([]);
+              setHasVariants(false);
+              setVariantRows([]);
+            }}
+            className={`flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm ${
+              showForm
+                ? 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'
+                : 'bg-blue-600 hover:bg-blue-700 text-white'
+            }`}>
+            {showForm ? (
+              <><FaTimes className="w-4 h-4" /> Cancel</>
+            ) : (
+              <><FaPlus className="w-4 h-4" /> Add Product</>
+            )}
+          </button>
+        </div>
+
+        {/* Add Product Form */}
+        {showForm && (
+          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+            <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100 bg-gray-50">
+              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50">
+                <FaPlus className="w-3.5 h-3.5 text-blue-600" />
               </div>
-              <h3 className="font-semibold text-white text-lg">Add New Product</h3>
+              <h3 className="font-semibold text-gray-900 text-lg">Add New Product</h3>
             </div>
 
             <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-5">
               <div className={`grid grid-cols-1 ${hasVariants ? '' : 'lg:grid-cols-2'} gap-5`}>
-                <label className={`form-control gap-2 ${hasVariants ? 'lg:col-span-2' : ''}`}>
-                  <span className="text-sm font-medium text-base-content/80">Product Name <span className="text-error">*</span></span>
+                <label className={`flex flex-col gap-1.5 ${hasVariants ? 'lg:col-span-2' : ''}`}>
+                  <span className="text-sm font-semibold text-gray-700">Product Name <span className="text-red-500">*</span></span>
                   <input name="name" required className={inputClasses} placeholder="Enter product name" />
                 </label>
                 {!hasVariants && (
-                  <label className="form-control gap-2">
-                    <span className="text-sm font-medium text-base-content/80">Product Image</span>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-sm font-semibold text-gray-700">Product Image</span>
                     <FileInput nameAttr="imageUrl" requiredAttr={false} selectedFile={selectedFile} setSelectedFile={setSelectedFile} onFileSelect={(f) => setAddFile(f)} />
                   </label>
                 )}
               </div>
 
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-gray-700">Brand</span>
+                <input name="brand" className={inputClasses} placeholder="e.g. Apple, Samsung" />
+              </label>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <label className="form-control gap-2">
-                  <span className="text-sm font-medium text-base-content/80">Category <span className="text-error">*</span></span>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-gray-700">Category <span className="text-red-500">*</span></span>
                   <select name="category" required className={selectClasses} defaultValue="" onChange={(e) => handleAddCategoryChange(e.target.value)}>
                     <option value="" disabled>Select category</option>
                     {categories.map((cat) => (
@@ -257,8 +324,8 @@ export default function InventoryPage() {
                     ))}
                   </select>
                 </label>
-                <label className="form-control gap-2">
-                  <span className="text-sm font-medium text-base-content/80">Subcategory</span>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-gray-700">Subcategory</span>
                   <select name="subcategory" className={selectClasses} defaultValue="" disabled={addSubcategories.length === 0}>
                     <option value="">None</option>
                     {addSubcategories.map((sub) => (
@@ -269,35 +336,49 @@ export default function InventoryPage() {
               </div>
 
               {!hasVariants && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <label className="form-control gap-2">
-                    <span className="text-sm font-medium text-base-content/80">Price <span className="text-error">*</span></span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-sm font-semibold text-gray-700">Base Price</span>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base-content/50 text-sm">$</span>
-                      <input name="price" type="number" step="0.01" min="0" required className={`${inputClasses} pl-8`} placeholder="0.00" />
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                      <input name="basePrice" type="number" step="0.01" min="0" className={`${inputClasses} pl-8`} placeholder="0.00" />
                     </div>
                   </label>
-                  <label className="form-control gap-2">
-                    <span className="text-sm font-medium text-base-content/80">Quantity <span className="text-error">*</span></span>
-                    <input name="quantity" type="number" min="0" required className={inputClasses} placeholder="0" />
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-sm font-semibold text-gray-700">Sale Price</span>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                      <input name="salePrice" type="number" step="0.01" min="0" className={`${inputClasses} pl-8`} placeholder="0.00" />
+                    </div>
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-sm font-semibold text-gray-700">Quantity</span>
+                    <input name="quantity" type="number" min="0" className={inputClasses} placeholder="0" />
                   </label>
                 </div>
               )}
 
               <label className="flex items-center gap-3 cursor-pointer">
-                <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={hasVariants} onChange={(e) => { setHasVariants(e.target.checked); if (!e.target.checked) setVariantRows([]); }} />
-                <span className="text-sm text-base-content/70">Has variants <span className="text-base-content/40">(colors, storage, different prices)</span></span>
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 accent-blue-600 rounded"
+                  checked={hasVariants}
+                  onChange={(e) => { setHasVariants(e.target.checked); if (!e.target.checked) setVariantRows([]); }}
+                />
+                <span className="text-sm text-gray-700">
+                  Has variants <span className="text-gray-400">(e.g. Color, Storage — each with images)</span>
+                </span>
               </label>
 
               {hasVariants && <VariantEditor variants={variantRows} onChange={setVariantRows} />}
 
               <div>
-                <span className="text-sm font-medium text-base-content/80 block mb-3">Specifications</span>
+                <span className="text-sm font-semibold text-gray-700 block mb-3">Specifications</span>
                 <SpecificationsEditor specs={specifications} onChange={setSpecifications} />
               </div>
 
               <div>
-                <span className="text-sm font-medium text-base-content/80 block mb-2">Description</span>
+                <span className="text-sm font-semibold text-gray-700 block mb-2">Description</span>
                 <TipTap content={addContent} onChange={setAddContent} description="Full product description" />
               </div>
 
@@ -306,170 +387,231 @@ export default function InventoryPage() {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
 
-      <p ref={successRef} className="text-center font-medium text-success/90" />
-      <p ref={failedRef} className="text-center font-medium text-error/90" />
+        <p ref={successRef} className="text-center font-medium text-green-600" />
+        <p ref={failedRef} className="text-center font-medium text-red-600" />
 
-      {inventory.length < 1 ? (
-        <div className="card bg-base-100 border border-base-content/10 rounded-2xl shadow-sm">
-          <div className="card-body py-16">
-            <MsgShower msg={'No products in inventory'} />
+        {/* Filters */}
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-3 bg-gray-50 border border-gray-200 p-4 rounded-2xl">
+          {/* View toggle */}
+          <div className="flex rounded-xl border border-gray-200 overflow-hidden bg-white">
+            <button
+              className={`px-4 py-2 text-sm font-semibold transition-colors ${viewMode === 'all' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+              onClick={() => handleViewModeChange('all')}>
+              All
+            </button>
+            <button
+              className={`px-4 py-2 text-sm font-semibold transition-colors border-l border-gray-200 ${viewMode === 'categorized' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+              onClick={() => handleViewModeChange('categorized')}>
+              By Category
+            </button>
           </div>
+
+          <select
+            className="bg-white border border-gray-200 rounded-xl px-4 py-2 text-sm text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full md:w-auto"
+            value={filterCategory}
+            onChange={(e) => handleFilterCategoryChange(e.target.value)}>
+            <option value="">All Categories</option>
+            {categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+          </select>
+
+          <select
+            className="bg-white border border-gray-200 rounded-xl px-4 py-2 text-sm text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none w-full md:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+            value={filterSubcategory}
+            onChange={(e) => handleFilterSubcategoryChange(e.target.value)}
+            disabled={filterSubcategoriesList.length === 0}>
+            <option value="">All Subcategories</option>
+            {filterSubcategoriesList.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+          </select>
         </div>
-      ) : (
-        <div className="card bg-base-100 border border-base-content/10 shadow-xl rounded-2xl overflow-hidden">
-          <div className="flex items-center gap-2 px-6 py-4 border-b border-base-content/10 bg-base-200/50">
-            <span className="text-sm font-semibold text-base-content/80">
-              {inventory.length} product{inventory.length !== 1 ? 's' : ''}
-            </span>
+
+        {/* Inventory Table */}
+        {inventory.length < 1 ? (
+          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-16 flex flex-col items-center gap-4">
+            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-gray-100">
+              <FiPackage className="w-9 h-9 text-gray-300" />
+            </div>
+            <p className="text-gray-500 font-medium">No products in inventory</p>
+            <button
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
+              onClick={() => setShowForm(true)}>
+              <FaPlus className="w-3.5 h-3.5" /> Add your first product
+            </button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="table table-zebra w-full">
-              <thead>
-                <tr className="border-b border-base-content/10">
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4">Image</th>
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4">Product Name</th>
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4 hidden md:table-cell">Category</th>
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4 hidden lg:table-cell">Subcategory</th>
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4">Price</th>
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4">Qty</th>
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4">Type</th>
-                  <th className="text-xs font-semibold uppercase tracking-wider text-base-content/50 py-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {inventory.map((item) => {
-                  const isExpanded = !!expandedVariants[item._id];
-                  const variantList = item.variants || [];
-                  const hasVariantList = item.variantstatus && variantList.length > 0;
+        ) : (
+          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50">
+              <span className="text-sm font-semibold text-gray-700">
+                {inventory.length} product{inventory.length !== 1 ? 's' : ''}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-100">
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4">Image</th>
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4">Product Name</th>
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4 hidden md:table-cell">Category</th>
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4 hidden lg:table-cell">Subcategory</th>
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4">Price</th>
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4">Qty</th>
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4">Type</th>
+                    <th className="text-left text-xs font-semibold uppercase tracking-wider text-gray-400 py-3 px-4">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inventory.map((item) => {
+                    const isExpanded = !!expandedVariants[item._id];
+                    const variantList = item.variants || [];
+                    const hasVariantList = item.hasVariants && variantList.length > 0;
 
-                  const totalVariantQty = variantList.reduce((sum: number, v: any) => sum + (v.quantity || 0), 0);
-                  const minVariantPrice = variantList.length > 0
-                    ? Math.min(...variantList.map((v: any) => v.price || 0))
-                    : 0;
-                  const maxVariantPrice = variantList.length > 0
-                    ? Math.max(...variantList.map((v: any) => v.price || 0))
-                    : 0;
+                    const totalVariantQty = variantList.reduce((sum: number, v: any) => sum + (v.quantity || 0), 0);
+                    const minVariantPrice = variantList.length > 0 ? Math.min(...variantList.map((v: any) => v.price || 0)) : 0;
+                    const maxVariantPrice = variantList.length > 0 ? Math.max(...variantList.map((v: any) => v.price || 0)) : 0;
+                    const displayQty = hasVariantList ? totalVariantQty : item.quantity;
 
-                  const displayQty = hasVariantList ? totalVariantQty : item.quantity;
+                    const displayImage = typeof item.imageUrl === 'string'
+                      ? item.imageUrl
+                      : (Array.isArray(item.imageUrl) ? item.imageUrl[0] : null);
 
-                  const renderPrice = () => {
-                    if (hasVariantList && variantList.length > 0) {
-                      if (minVariantPrice === maxVariantPrice) {
-                        return <span className="font-semibold text-sm text-success">${minVariantPrice.toFixed(2)}</span>;
+                    const renderPrice = () => {
+                      if (hasVariantList && variantList.length > 0) {
+                        if (minVariantPrice === maxVariantPrice) {
+                          return <span className="font-semibold text-green-600">${minVariantPrice.toFixed(2)}</span>;
+                        }
+                        return <span className="font-semibold text-green-600">${minVariantPrice.toFixed(2)} – ${maxVariantPrice.toFixed(2)}</span>;
                       }
-                      return (
-                        <span className="font-semibold text-sm text-success">
-                          ${minVariantPrice.toFixed(2)} – ${maxVariantPrice.toFixed(2)}
-                        </span>
-                      );
-                    }
-                    return <span className="font-semibold text-sm text-success">${Number(item.price || 0).toFixed(2)}</span>;
-                  };
+                      const p = item.salePrice || item.basePrice || 0;
+                      return <span className="font-semibold text-green-600">${Number(p).toFixed(2)}</span>;
+                    };
 
-                  return (
-                    <React.Fragment key={item._id}>
-                      <tr className="border-b border-base-content/5">
-                        <td className="py-3">
-                          <div className="relative w-12 h-12 rounded-lg overflow-hidden ring-1 ring-base-content/10 bg-base-300">
-                            {item.imageUrl ? (
-                              <Image src={item.imageUrl} alt={item.name} fill className="object-cover" />
-                            ) : (
-                              <div className="flex items-center justify-center w-full h-full">
-                                <FaBox className="w-5 h-5 text-base-content/30" />
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3"><span className="font-medium text-sm text-base-content">{item.name}</span></td>
-                        <td className="py-3 hidden md:table-cell">
-                          <span className="badge badge-ghost rounded-lg text-xs font-medium">{item.category?.name || item.category || '—'}</span>
-                        </td>
-                        <td className="py-3 hidden lg:table-cell">
-                          <span className="text-sm text-base-content/70">{item.subcategory?.name || item.subcategory || '—'}</span>
-                        </td>
-                        <td className="py-3">{renderPrice()}</td>
-                        <td className="py-3">
-                          {hasVariantList ? (
-                            <button className={`badge rounded-lg text-xs font-semibold cursor-pointer hover:opacity-80 ${Number(displayQty) > 10 ? 'badge-success' : Number(displayQty) > 0 ? 'badge-warning' : 'badge-error'}`} title={`${variantList.length} variants · ${displayQty} total units`} onClick={() => toggleVariants(item._id)}>
-                              {displayQty > 0 ? displayQty : 'Out'}
-                              <span className="ml-0.5 opacity-60">({variantList.length})</span>
-                              {isExpanded ? <FaChevronUp className="w-2.5 h-2.5 ml-0.5 inline" /> : <FaChevronDown className="w-2.5 h-2.5 ml-0.5 inline" />}
-                            </button>
-                          ) : (
-                            <span className={`badge rounded-lg text-xs font-semibold ${Number(displayQty) > 10 ? 'badge-success' : Number(displayQty) > 0 ? 'badge-warning' : 'badge-error'}`}>{displayQty > 0 ? displayQty : 'Out'}</span>
-                          )}
-                        </td>
-                        <td className="py-3">
-                          {hasVariantList ? <span className="badge badge-primary badge-outline rounded-lg text-xs">Variants</span> : <span className="text-xs text-base-content/30">—</span>}
-                        </td>
-                        <td className="py-3">
-                          <div className="flex gap-1.5">
-                            {hasVariantList && (
-                              <button className="btn btn-sm btn-ghost rounded-lg gap-1" onClick={() => toggleVariants(item._id)}>
-                                {isExpanded ? <FaChevronUp className="w-3 h-3" /> : <FaChevronDown className="w-3 h-3" />}
-                                Variants <span className="badge badge-xs ml-0.5">{variantList.length}</span>
+                    return (
+                      <React.Fragment key={item._id}>
+                        <tr className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                          <td className="py-3 px-4">
+                            <div className="relative w-11 h-11 rounded-lg overflow-hidden border border-gray-100 bg-gray-50">
+                              {displayImage ? (
+                                <Image src={displayImage} alt={item.name} fill className="object-cover" />
+                              ) : (
+                                <div className="flex items-center justify-center w-full h-full">
+                                  <FaBox className="w-4 h-4 text-gray-300" />
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="font-medium text-gray-900">{item.name}</span>
+                          </td>
+                          <td className="py-3 px-4 hidden md:table-cell">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+                              {item.category?.name || '—'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 hidden lg:table-cell">
+                            <span className="text-gray-500 text-xs">{item.subcategory?.name || '—'}</span>
+                          </td>
+                          <td className="py-3 px-4">{renderPrice()}</td>
+                          <td className="py-3 px-4">
+                            {hasVariantList ? (
+                              <button
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold cursor-pointer hover:opacity-80 ${qtyBadge(Number(displayQty))}`}
+                                onClick={() => toggleVariants(item._id)}>
+                                {displayQty > 0 ? displayQty : 'Out'}
+                                <span className="opacity-60">({variantList.length})</span>
+                                {isExpanded ? <FaChevronUp className="w-2.5 h-2.5" /> : <FaChevronDown className="w-2.5 h-2.5" />}
                               </button>
+                            ) : (
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${qtyBadge(Number(displayQty))}`}>
+                                {displayQty > 0 ? displayQty : 'Out'}
+                              </span>
                             )}
-                            <Link href={`/admin-controls/inventory/${item._id}`} className="btn btn-sm btn-primary btn-outline rounded-lg gap-1.5">
-                              <FaEdit className="w-3 h-3" /> Edit
-                            </Link>
-                            <button className="btn btn-sm btn-error btn-outline rounded-lg" onClick={() => handleDelete(item._id)}>
-                              <FaTrash className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                      {isExpanded && hasVariantList && (
-                        <tr className="border-b border-base-content/5">
-                          <td colSpan={8} className="p-0">
-                            <div className="bg-base-300/30 px-4 py-3 space-y-2">
-                              <div className="flex items-center justify-between">
-                                <span className="text-sm font-semibold text-base-content/70">Variants ({variantList.length})</span>
-                                <Link href={`/admin-controls/inventory/${item._id}`} className="btn btn-xs btn-primary btn-outline rounded-lg gap-1">
-                                  <FaEdit className="w-3 h-3" /> Manage Variants
-                                </Link>
-                              </div>
-                              <div className="overflow-x-auto">
-                                <table className="table table-xs w-full">
-                                  <thead>
-                                    <tr className="border-b border-base-content/10">
-                                      <th className="text-xs font-medium text-base-content/50">Name</th>
-                                      <th className="text-xs font-medium text-base-content/50">Color</th>
-                                      <th className="text-xs font-medium text-base-content/50">Storage</th>
-                                      <th className="text-xs font-medium text-base-content/50">Price</th>
-                                      <th className="text-xs font-medium text-base-content/50">Qty</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {variantList.map((v: any, vi: number) => (
-                                      <tr key={vi} className="hover:bg-base-200/30">
-                                        <td className="py-1.5 px-2 text-xs text-base-content/80">{v.name || '—'}</td>
-                                        <td className="py-1.5 px-2 text-xs text-base-content/80">{v.color || '—'}</td>
-                                        <td className="py-1.5 px-2 text-xs text-base-content/80">{v.storage || '—'}</td>
-                                        <td className="py-1.5 px-2 text-xs font-semibold text-success">${Number(v.price || 0).toFixed(2)}</td>
-                                        <td className="py-1.5 px-2">
-                                          <span className={`badge badge-xs rounded text-xs ${Number(v.quantity) > 10 ? 'badge-success' : Number(v.quantity) > 0 ? 'badge-warning' : 'badge-error'}`}>{v.quantity > 0 ? v.quantity : 'OOS'}</span>
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            {hasVariantList ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">Variants</span>
+                            ) : (
+                              <span className="text-gray-300 text-xs">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex gap-1.5 items-center">
+                              {hasVariantList && (
+                                <button
+                                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-medium transition-colors"
+                                  onClick={() => toggleVariants(item._id)}>
+                                  {isExpanded ? <FaChevronUp className="w-3 h-3" /> : <FaChevronDown className="w-3 h-3" />}
+                                  <span>Variants <span className="text-gray-400">({variantList.length})</span></span>
+                                </button>
+                              )}
+                              <Link
+                                href={`/admin-controls/inventory/${item._id}`}
+                                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-blue-600 text-blue-600 hover:bg-blue-50 text-xs font-medium transition-colors">
+                                <FaEdit className="w-3 h-3" /> Edit
+                              </Link>
+                              <button
+                                className="flex items-center justify-center w-7 h-7 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition-colors"
+                                onClick={() => handleDelete(item._id)}>
+                                <FaTrash className="w-3 h-3" />
+                              </button>
                             </div>
                           </td>
                         </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
+
+                        {/* Expanded Variants Row */}
+                        {isExpanded && hasVariantList && (
+                          <tr className="border-b border-gray-100">
+                            <td colSpan={8} className="p-0">
+                              <div className="bg-gray-50 px-6 py-4 space-y-3">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-sm font-semibold text-gray-600">Variants ({variantList.length})</span>
+                                  <Link
+                                    href={`/admin-controls/inventory/${item._id}`}
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-600 text-blue-600 hover:bg-blue-50 text-xs font-medium transition-colors">
+                                    <FaEdit className="w-2.5 h-2.5" /> Manage Variants
+                                  </Link>
+                                </div>
+                                <div className="overflow-x-auto">
+                                  <table className="w-full text-xs">
+                                    <thead>
+                                      <tr className="border-b border-gray-200">
+                                        <th className="text-left font-semibold text-gray-400 py-2 px-3">Name</th>
+                                        <th className="text-left font-semibold text-gray-400 py-2 px-3">Attributes</th>
+                                        <th className="text-left font-semibold text-gray-400 py-2 px-3">Price</th>
+                                        <th className="text-left font-semibold text-gray-400 py-2 px-3">Qty</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {variantList.map((v: any, vi: number) => (
+                                        <tr key={vi} className="hover:bg-gray-100/50 border-b border-gray-100 last:border-0">
+                                          <td className="py-2 px-3 text-gray-700">{v.name || '—'}</td>
+                                          <td className="py-2 px-3 text-gray-500">
+                                            {(v.attributes || []).map((a: any) => `${a.key}: ${a.value}`).join(' · ') || '—'}
+                                          </td>
+                                          <td className="py-2 px-3 font-semibold text-green-600">${Number(v.price || 0).toFixed(2)}</td>
+                                          <td className="py-2 px-3">
+                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${qtyBadge(Number(v.quantity))}`}>
+                                              {v.quantity > 0 ? v.quantity : 'OOS'}
+                                            </span>
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

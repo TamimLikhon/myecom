@@ -6,6 +6,7 @@ interface Props {
 	Icon: IconType;
 	onClickFunction?: () => void;
 }
+
 export default function MenuItem({
 	Icon,
 	Title,
@@ -14,10 +15,12 @@ export default function MenuItem({
 }: Props) {
 	return (
 		<div
-			className={`flex mb-2 w-80 place-items-center ${ExtraStyles} mr-2 bg-gray-800 flex-wrap p-2 rounded-lg shadow-lg hover:cursor-pointer`}
+			className={`flex flex-col items-center justify-center gap-3 w-40 h-36 bg-white border border-gray-200 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-300 cursor-pointer transition-all duration-200 p-4 ${ExtraStyles}`}
 			onClick={onClickFunction}>
-			<Icon className='text-slate-100 h-7 w-7 focus:h-5' />
-			<h3 className='text-slate-100 pl-2'>{Title}</h3>
+			<div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-50">
+				<Icon className="text-blue-600 h-6 w-6" />
+			</div>
+			<h3 className="text-gray-800 font-semibold text-sm text-center leading-tight">{Title}</h3>
 		</div>
 	);
 }

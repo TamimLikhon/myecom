@@ -1,5 +1,5 @@
 interface Spec {
-  name: string;
+  key: string;
   value: string;
 }
 
@@ -21,7 +21,7 @@ export default function SpecificationsTable({ specifications }: Props) {
           {specifications.map((spec, i) => (
             <tr key={i} className="border-b border-base-content/10">
               <td className="py-3 px-0 text-sm font-medium text-base-content/80 w-48">
-                {spec.name}
+                {spec.key}
               </td>
               <td className="py-3 px-0 text-sm text-base-content">
                 {spec.value}

@@ -47,6 +47,7 @@ export default function UpdateOffer() {
 		subcategoryId: '',
 		productId: '',
 	});
+	const [loadingSubcategories, setLoadingSubcategories] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const router = useRouter();
 	const params = useParams<{ offerId: string }>();
@@ -55,16 +56,11 @@ export default function UpdateOffer() {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const [offerRes, catRes, subRes, prodRes] =
-					await Promise.all([
-						apiFetch<any>(`/api/offers/${offerId}`),
-						apiFetch<Category[]>('/api/categories/all-categories'),
-						apiFetch<Subcategory[]>('/api/subcategories/all-subcategories'),
-						apiFetch<InventoryItem[]>('/api/inventory'),
-					]);
+				const [offerRes, catRes] = await Promise.all([
+					apiFetch<any>(`/api/offers/${offerId}`),
+					apiFetch<Category[]>('/api/categories/all-categories'),
+				]);
 				if (catRes.success && catRes.data) setCategories(catRes.data);
-				if (subRes.success && subRes.data) setSubcategories(subRes.data);
-				if (prodRes.success && prodRes.data) setProducts(prodRes.data as InventoryItem[]);
 
 				const offer = offerRes.data;
 				const toDateInputValue = (dateStr: string) => {
@@ -72,15 +68,33 @@ export default function UpdateOffer() {
 					return d.toISOString().split('T')[0];
 				};
 
+				const catId = offer?.categoryId?._id ?? '';
+				const subId = offer?.subcategoryId?._id ?? '';
+
 				setOfferData({
 					offerName: offer?.offerName ?? '',
 					discountPercentage: offer?.discountPercentage ?? '',
 					offerstartDate: offer?.offerstartDate ? toDateInputValue(offer.offerstartDate) : '',
 					offerendDate: offer?.offerendDate ? toDateInputValue(offer.offerendDate) : '',
-					categoryId: offer?.categoryId?._id ?? '',
-					subcategoryId: offer?.subcategoryId?._id ?? '',
+					categoryId: catId,
+					subcategoryId: subId,
 					productId: offer?.productId?._id ?? '',
 				});
+
+				// Fetch subcategories and products based on the initial category/subcategory
+				if (catId) {
+					const subRes = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`);
+					if (subRes.success && subRes.data) setSubcategories(subRes.data);
+					
+					if (subId) {
+						const prodRes = await apiFetch<InventoryItem[]>(`/api/offers/subcategory/${subId}/products`);
+						if (prodRes.success && prodRes.data) setProducts(prodRes.data);
+					} else {
+						const prodRes = await apiFetch<InventoryItem[]>(`/api/offers/category/${catId}/products`);
+						if (prodRes.success && prodRes.data) setProducts(prodRes.data);
+					}
+				}
+
 				setLoaded(true);
 			} catch (error) {
 				if (failedRef.current) {
@@ -93,6 +107,45 @@ export default function UpdateOffer() {
 			fetchData();
 		}
 	}, [offerId]);
+
+	const handleCategoryChange = async (categoryId: string) => {
+		setOfferData({ ...offerData, categoryId, subcategoryId: '', productId: '' });
+		setSubcategories([]);
+		setProducts([]);
+
+		if (!categoryId) return;
+
+		setLoadingSubcategories(true);
+		try {
+			const [subRes, prodRes] = await Promise.all([
+				apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`),
+				apiFetch<InventoryItem[]>(`/api/offers/category/${categoryId}/products`),
+			]);
+			if (subRes.success && subRes.data) setSubcategories(subRes.data);
+			if (prodRes.success && prodRes.data) setProducts(prodRes.data);
+		} catch {
+			setSubcategories([]);
+			setProducts([]);
+		} finally {
+			setLoadingSubcategories(false);
+		}
+	};
+
+	const handleSubcategoryChange = async (subcategoryId: string) => {
+		setOfferData({ ...offerData, subcategoryId, productId: '' });
+		setProducts([]);
+
+		if (subcategoryId) {
+			try {
+				const res = await apiFetch<InventoryItem[]>(`/api/offers/subcategory/${subcategoryId}/products`);
+				if (res.success && res.data) setProducts(res.data);
+			} catch {
+				setProducts([]);
+			}
+		} else if (offerData.categoryId) {
+			handleCategoryChange(offerData.categoryId);
+		}
+	};
 
 	const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -122,6 +175,8 @@ export default function UpdateOffer() {
 			if (failedRef.current) failedRef.current.textContent = result.message || 'Update failed';
 		}
 	};
+
+	if (!loaded) return null;
 
 	return (
 		<div className='grid place-items-center min-h-screen'>
@@ -204,9 +259,7 @@ export default function UpdateOffer() {
 						name='categoryId'
 						className='select select-bordered w-full'
 						value={offerData.categoryId}
-						onChange={(e) => {
-							setOfferData({ ...offerData, categoryId: e.target.value });
-						}}>
+						onChange={(e) => handleCategoryChange(e.target.value)}>
 						<option value=''>None</option>
 						{categories.map((cat) => (
 							<option key={cat._id} value={cat._id}>
@@ -224,10 +277,15 @@ export default function UpdateOffer() {
 						name='subcategoryId'
 						className='select select-bordered w-full'
 						value={offerData.subcategoryId}
-						onChange={(e) => {
-							setOfferData({ ...offerData, subcategoryId: e.target.value });
-						}}>
-						<option value=''>None</option>
+						onChange={(e) => handleSubcategoryChange(e.target.value)}
+						disabled={!offerData.categoryId}>
+						<option value=''>
+							{!offerData.categoryId
+								? 'Select a category first'
+								: loadingSubcategories
+								? 'Loading...'
+								: 'None'}
+						</option>
 						{subcategories.map((sub) => (
 							<option key={sub._id} value={sub._id}>
 								{sub.name}
@@ -246,8 +304,11 @@ export default function UpdateOffer() {
 						value={offerData.productId}
 						onChange={(e) => {
 							setOfferData({ ...offerData, productId: e.target.value });
-						}}>
-						<option value=''>None</option>
+						}}
+						disabled={!offerData.categoryId}>
+						<option value=''>
+							{!offerData.categoryId ? 'Select a category first' : 'None'}
+						</option>
 						{products.map((p) => (
 							<option key={p._id} value={p._id}>
 								{p.name}
@@ -256,11 +317,9 @@ export default function UpdateOffer() {
 					</select>
 				</div>
 
-				{loaded && (
-					<p className='text-sm text-gray-400 text-center'>
-						At least one of Category, Subcategory, or Product must be selected.
-					</p>
-				)}
+				<p className='text-sm text-gray-400 text-center mt-2'>
+					At least one of Category, Subcategory, or Product must be selected.
+				</p>
 
 				<div className='self-center mt-4'>
 					<SubmitButton />

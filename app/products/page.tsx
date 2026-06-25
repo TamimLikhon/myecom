@@ -2,22 +2,22 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 const fetchAllProducts = async () => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/all-products`, {
     cache: 'no-store',
   });
   if (!res.ok) return [];
   const data = await res.json();
-  return data.products || [];
+  return data.products;
 };
 
 function productSlug(product: any) {
   if (product.slug) return product.slug;
-  const name = product.name || product.title || '';
+  const name = product.name;
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
 function name(product: any) {
-  return product.name || product.title || '';
+  return product.name;
 }
 
 function discountPrice(originalPrice: number, discountPercentage: number) {

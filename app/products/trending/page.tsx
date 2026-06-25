@@ -6,7 +6,7 @@ const fetchTrending = async () => {
 	});
 	if (!res.ok) return [];
 	const data = await res.json();
-	return data.data || [];
+	return data.data;
 };
 
 export default async function TrendingProductsPage() {
