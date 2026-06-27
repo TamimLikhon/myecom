@@ -12,7 +12,7 @@ const inventorySchema = Joi.object({
   basePrice: Joi.number().min(0),
   salePrice: Joi.number().min(0),
   quantity: Joi.number().min(0),
-  imageUrl: Joi.array().items(Joi.string()),
+  imageUrl: Joi.string().allow('', null),
   variants: Joi.array().items(
     Joi.object({
       name: Joi.string().required(),
@@ -84,10 +84,13 @@ export const createInventory = async (req, res) => {
     const { error } = inventorySchema.validate(req.body);
     if (error) return res.status(400).json({ success: false, message: error.details[0].message });
 
-    const newInventory = new Inventory({ ...req.body, updatedBy: req.user._id });
+    const data = { ...req.body };
+
+    const newInventory = new Inventory(data);
     await newInventory.save();
     res.status(201).json({ success: true, data: newInventory });
   } catch (error) {
+    console.log('createInventory error:', error.message);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -100,7 +103,7 @@ export const updateInventory = async (req, res) => {
 
     const updatedInventory = await Inventory.findByIdAndUpdate(
       id,
-      { ...req.body, updatedBy: req.user._id },
+      { ...req.body },
       { new: true, runValidators: true }
     );
     if (!updatedInventory) return res.status(404).json({ success: false, message: 'Inventory not found' });

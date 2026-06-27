@@ -2,13 +2,15 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 type FetchOptions = RequestInit & {
   params?: Record<string, string>;
+  /** Pass session.user.expressToken here to authenticate against the Express backend */
+  token?: string;
 };
 
 export async function apiFetch<T = any>(
   endpoint: string,
   options: FetchOptions = {}
 ): Promise<{ success: boolean; data?: T; message?: string; error?: string }> {
-  const { params, ...init } = options;
+  const { params, token, ...init } = options;
 
   let url = `${API_BASE}${endpoint}`;
   if (params) {
@@ -22,6 +24,11 @@ export async function apiFetch<T = any>(
 
   if (!(init.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
+  }
+
+  // Attach the Express JWT so the backend identifier middleware can verify it
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
 
   const res = await fetch(url, {

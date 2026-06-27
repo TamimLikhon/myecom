@@ -6,13 +6,16 @@ import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
 import { FormEvent, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 
 export default function CreateCategory() {
+    const { data: session } = useSession();
     const formRef = useRef<HTMLFormElement>(null);
     const successRef = useRef<HTMLParagraphElement>(null);
     const failedRef = useRef<HTMLParagraphElement>(null);
     const [selectedFile, setSelectedFile] = useState<string | null>(null);
     const fileRef = useRef<File | null>(null);
+    const token = (session?.user as any)?.expressToken;
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -35,6 +38,7 @@ export default function CreateCategory() {
         const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
             method: 'POST',
             body: uploadFormData,
+            token,
         });
 
         if (!uploadResult.success) {
@@ -45,6 +49,7 @@ export default function CreateCategory() {
         const result = await apiFetch('/api/categories/create-category', {
             method: 'POST',
             body: JSON.stringify({ name, description, imageUrl: (uploadResult as any).url }),
+            token,
         });
 
         if (result.success) {

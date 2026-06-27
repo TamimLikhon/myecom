@@ -4,6 +4,7 @@ import { apiFetch } from '@/lib/api';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 
 interface Category {
     _id: string;
@@ -21,6 +22,8 @@ interface InventoryItem {
 }
 
 export default function CreateOffer() {
+    const { data: session } = useSession();
+    const token = (session?.user as any)?.expressToken;
     const formRef = useRef<HTMLFormElement>(null);
     const successRef = useRef<HTMLParagraphElement>(null);
     const failedRef = useRef<HTMLParagraphElement>(null);
@@ -92,6 +95,7 @@ export default function CreateOffer() {
         const result = await apiFetch('/api/offers/create-offer', {
             method: 'POST',
             body: JSON.stringify({ offerName, discountPercentage, offerstartDate, offerendDate, categoryId, subcategoryId, productId }),
+            token,
         });
 
         if (result.success) {

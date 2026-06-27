@@ -10,6 +10,7 @@ export default function DeleteSubcategory() {
     const params = useParams<{ subcategoryId: string }>();
     const { status, data: session } = useSession();
     const router = useRouter();
+    const token = (session?.user as any)?.expressToken;
     if (session?.user?.role != "admin"){
         router.push("/")
     }
@@ -21,7 +22,7 @@ export default function DeleteSubcategory() {
         <DeleteConfirmer
             ModelType={'Subcategory'}
             deleteAction={async () => {
-                await apiFetch(`/api/subcategories/delete-subcategory/${params.subcategoryId}`, { method: 'DELETE' });
+                await apiFetch(`/api/subcategories/delete-subcategory/${params.subcategoryId}`, { method: 'DELETE', token });
             }}
         />
     );

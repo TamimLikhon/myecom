@@ -1,8 +1,14 @@
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../utils/jwtSecret.js';
 
 export function identifier(req, res, next) {
 	let token;
-	if (req.headers.client === 'not-browser') {
+
+	// Always check Authorization header first (used by apiFetch from browser clients)
+	// Fall back to cookie for cookie-based sessions
+	if (req.headers.authorization) {
+		token = req.headers.authorization;
+	} else if (req.headers.client === 'not-browser') {
 		token = req.headers.authorization;
 	} else {
 		token = req.cookies['Authorization'];
@@ -19,7 +25,7 @@ export function identifier(req, res, next) {
 
 	try {
 		const userToken = token.split(' ')[1];
-		const jwtVerified = jwt.verify(userToken, process.env.TOKEN_SECRET);
+		const jwtVerified = jwt.verify(userToken, getJwtSecret());
 		if (jwtVerified) {
 			req.user = jwtVerified;
 			next();

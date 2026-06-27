@@ -29,17 +29,18 @@ interface Subcategory {
   categoryId: string;
 }
 
-async function uploadFile(file: File, folder: string): Promise<string> {
+async function uploadFile(file: File, folder: string, token?: string): Promise<string> {
   const fd = new FormData();
   fd.append('file', file);
   fd.append('folder', folder);
-  const res = await apiFetch<{ url: string }>('/api/upload', { method: 'POST', body: fd });
+  const res = await apiFetch<{ url: string }>('/api/upload', { method: 'POST', body: fd, token });
   if (!res.success) throw new Error(res.message || 'Upload failed');
   return (res as any).url as string;
 }
 
 export default function InventoryPage() {
   const { status, data: session } = useSession();
+  const token = (session?.user as any)?.expressToken;
   const [inventory, setInventory] = useState<any[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [addSubcategories, setAddSubcategories] = useState<Subcategory[]>([]);
@@ -62,19 +63,19 @@ export default function InventoryPage() {
   const successRef = useRef<HTMLParagraphElement>(null);
   const failedRef = useRef<HTMLParagraphElement>(null);
 
-  const fetchInventoryWithFilters = async (categoryId: string, subcategoryId: string, vMode: 'all' | 'categorized') => {
+  const fetchInventoryWithFilters = async (categoryId: string, subcategoryId: string, vMode: 'all' | 'categorized', authToken?: string) => {
     let endpoint = '/api/inventory';
     if (subcategoryId) endpoint = `/api/inventory/subcategory/${subcategoryId}`;
     else if (categoryId) endpoint = `/api/inventory/category/${categoryId}`;
     else if (vMode === 'categorized') endpoint = '/api/inventory/categorized';
 
-    const res = await apiFetch<any>(endpoint);
+    const res = await apiFetch<any>(endpoint, { token: authToken });
     return res.success ? (res.data || []) : [];
   };
 
   const refreshInventory = async () => {
     try {
-      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, viewMode);
+      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, viewMode, token);
       setInventory(data);
     } catch (e) {
       console.log(e);
@@ -94,7 +95,7 @@ export default function InventoryPage() {
     }
 
     try {
-      const data = await fetchInventoryWithFilters(categoryId, '', viewMode);
+      const data = await fetchInventoryWithFilters(categoryId, '', viewMode, token);
       setInventory(data);
     } catch(e) { console.log(e); }
   };
@@ -102,7 +103,7 @@ export default function InventoryPage() {
   const handleFilterSubcategoryChange = async (subcategoryId: string) => {
     setFilterSubcategory(subcategoryId);
     try {
-      const data = await fetchInventoryWithFilters(filterCategory, subcategoryId, viewMode);
+      const data = await fetchInventoryWithFilters(filterCategory, subcategoryId, viewMode, token);
       setInventory(data);
     } catch(e) { console.log(e); }
   };
@@ -110,17 +111,19 @@ export default function InventoryPage() {
   const handleViewModeChange = async (mode: 'all' | 'categorized') => {
     setViewMode(mode);
     try {
-      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, mode);
+      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, mode, token);
       setInventory(data);
     } catch(e) { console.log(e); }
   };
 
   useEffect(() => {
+    if (status !== 'authenticated' || !token) return;
+
     const fetchData = async () => {
       setLoading(true);
       try {
         const [invRes, catRes] = await Promise.all([
-          apiFetch<any[]>('/api/inventory'),
+          apiFetch<any[]>('/api/inventory', { token }),
           apiFetch<Category[]>('/api/categories/all-categories'),
         ]);
         if (invRes.success && invRes.data) setInventory(invRes.data);
@@ -132,7 +135,7 @@ export default function InventoryPage() {
       }
     };
     fetchData();
-  }, []);
+  }, [status, token]);
 
   if (status === 'loading') return <Loader />;
   if (session?.user?.role !== 'admin') return <MsgShower msg={'You are not admin!'} />;
@@ -152,7 +155,7 @@ export default function InventoryPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const res = await apiFetch(`/api/inventory/delete/${id}`, { method: 'DELETE' });
+    const res = await apiFetch(`/api/inventory/delete/${id}`, { method: 'DELETE', token });
     if (res.success) {
       setInventory((prev) => prev.filter((item) => item._id !== id));
       if (successRef.current) successRef.current.textContent = 'Deleted successfully!';
@@ -179,12 +182,12 @@ export default function InventoryPage() {
     try {
       let productImageUrl = '';
       if (!hasVariants && addFile) {
-        productImageUrl = await uploadFile(addFile, 'inventory');
+        productImageUrl = await uploadFile(addFile, 'inventory', token);
       }
 
       const variantPromises = variantRows.map(async (row) => {
         const uploadedUrls: string[] = await Promise.all(
-          (row.imageFiles || []).map((f) => uploadFile(f, 'inventory'))
+          (row.imageFiles || []).map((f) => uploadFile(f, 'inventory', token))
         );
         const allImages = [...(row.imagePreviews || []), ...uploadedUrls];
 
@@ -215,6 +218,7 @@ export default function InventoryPage() {
           specifications,
           variants: hasVariants ? variants : [],
         }),
+        token,
       });
 
       if (res.success) {

@@ -7,6 +7,7 @@ import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
 import { useParams, useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 
 interface CategoryData {
     name: string;
@@ -15,6 +16,8 @@ interface CategoryData {
 }
 
 export default function UpdateCategory() {
+    const { data: session } = useSession();
+    const token = (session?.user as any)?.expressToken;
     const formRef = useRef<HTMLFormElement>(null);
     const successRef = useRef<HTMLParagraphElement>(null);
     const failedRef = useRef<HTMLParagraphElement>(null);
@@ -68,6 +71,7 @@ export default function UpdateCategory() {
             const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
                 method: 'POST',
                 body: uploadFormData,
+                token,
             });
 
             if (!uploadResult.success) {
@@ -80,6 +84,7 @@ export default function UpdateCategory() {
         const result = await apiFetch(`/api/categories/update-category/${categoryId}`, {
             method: 'PUT',
             body: JSON.stringify({ name, description, imageUrl }),
+            token,
         });
 
         if (result.success) {

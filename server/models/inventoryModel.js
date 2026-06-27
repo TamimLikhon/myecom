@@ -15,7 +15,9 @@ const inventorySchema = new Schema(
     basePrice: Number,
     salePrice: Number,
     quantity:  { type: Number, default: 0 },
-    imageUrl:   [String],
+    imageUrl:  {
+      type: String,
+    },
 
     variants: [
       {
@@ -27,7 +29,6 @@ const inventorySchema = new Schema(
         imageUrl:   [String],
       },
     ],
-    updatedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true }
 );

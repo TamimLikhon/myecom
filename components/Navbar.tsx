@@ -50,16 +50,6 @@ export default function Navbar() {
 						</li>
 						<li>
 							<Link
-								href={'/categorized'}
-								className={`${
-									pathname === '/categorized' && 'bg-primary'
-								} flex items-center`}>
-								<BiSolidCategory className='mr-1' />
-								Categorized
-							</Link>
-						</li>
-						<li>
-							<Link
 								href={'/products/offers'}
 								className={`${
 									pathname === '/products/offers' && 'bg-primary'

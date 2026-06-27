@@ -5,6 +5,7 @@ import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import { useParams, useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 
 interface Category {
     _id: string;
@@ -32,6 +33,8 @@ interface OfferFormData {
 }
 
 export default function UpdateOffer() {
+    const { data: session } = useSession();
+    const token = (session?.user as any)?.expressToken;
     const formRef = useRef<HTMLFormElement>(null);
     const successRef = useRef<HTMLParagraphElement>(null);
     const failedRef = useRef<HTMLParagraphElement>(null);
@@ -164,6 +167,7 @@ export default function UpdateOffer() {
         const result = await apiFetch(`/api/offers/update-offer/${offerId}`, {
             method: 'PUT',
             body: JSON.stringify({ offerName, discountPercentage, offerstartDate, offerendDate, categoryId, subcategoryId, productId }),
+            token,
         });
 
         if (result.success) {

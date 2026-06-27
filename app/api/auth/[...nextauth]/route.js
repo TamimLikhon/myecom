@@ -1,5 +1,6 @@
 import NextAuth from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
+import jwt from 'jsonwebtoken';
 
 export const authOptions = {
 	providers: [
@@ -27,7 +28,7 @@ export const authOptions = {
 	callbacks: {
 		async signIn({ user, account }) {
 			if (account.provider === 'google') {
-				const { name, email, image } = user;
+				const { name, email, image, role } = user;
 
 				try {
 					const res = await fetch(
@@ -35,7 +36,7 @@ export const authOptions = {
 						{
 							method: 'POST',
 							headers: { 'Content-Type': 'application/json' },
-							body: JSON.stringify({ name, email, image }),
+							body: JSON.stringify({ name, email, image, role }),
 						}
 					);
 					const data = await res.json();
@@ -43,9 +44,8 @@ export const authOptions = {
 					if (res.ok && data.success) {
 						user.mongoId = data.data._id;
 						user.role = data.data.role;
-						if (data.token) {
-							user.expressToken = data.token;
-						}
+						// Store email from DB so jwt() can re-sign tokens
+						user.email = data.data.email;
 						return user;
 					}
 				} catch (error) {
@@ -56,10 +56,27 @@ export const authOptions = {
 		},
 		async jwt({ token, user }) {
 			if (user) {
+				// First sign-in: persist user identity into the NextAuth JWT
 				token.mongoId = user.mongoId;
 				token.role = user.role;
-				token.expressToken = user.expressToken;
+				token.email = user.email;
 			}
+
+			// Re-sign a fresh Express JWT on every jwt() call.
+			// This prevents the expressToken from going stale / expiring
+			// while the user is still authenticated via NextAuth.
+			if (token.mongoId && token.email) {
+				token.expressToken = jwt.sign(
+					{
+						userId: token.mongoId,
+						email: token.email,
+						role: token.role,
+					},
+					process.env.JWT_SECRET,
+					{ expiresIn: '8h' }
+				);
+			}
+
 			return token;
 		},
 		async session({ session, token }) {

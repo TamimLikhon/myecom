@@ -6,6 +6,7 @@ import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 
 interface Category {
     _id: string;
@@ -13,6 +14,8 @@ interface Category {
 }
 
 export default function CreateSubcategory() {
+    const { data: session } = useSession();
+    const token = (session?.user as any)?.expressToken;
     const formRef = useRef<HTMLFormElement>(null);
     const successRef = useRef<HTMLParagraphElement>(null);
     const failedRef = useRef<HTMLParagraphElement>(null);
@@ -48,6 +51,7 @@ export default function CreateSubcategory() {
         const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
             method: 'POST',
             body: uploadFormData,
+            token,
         });
 
         if (!uploadResult.success) {
@@ -58,6 +62,7 @@ export default function CreateSubcategory() {
         const result = await apiFetch('/api/subcategories/create-subcategory', {
             method: 'POST',
             body: JSON.stringify({ categoryId, name, description, imageUrl: (uploadResult as any).url }),
+            token,
         });
 
         if (result.success) {

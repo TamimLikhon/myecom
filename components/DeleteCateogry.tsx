@@ -10,6 +10,7 @@ export default function DeleteCategory() {
     const params = useParams<{ categoryId: string }>();
     const { status, data: session } = useSession();
     const router = useRouter();
+    const token = (session?.user as any)?.expressToken;
 
     if (session?.user?.role !== 'admin') {
         router.replace('/');
@@ -22,7 +23,7 @@ export default function DeleteCategory() {
         <DeleteConfirmer
             ModelType={'Category'}
             deleteAction={async () => {
-                await apiFetch(`/api/categories/delete-category/${params.categoryId}`, { method: 'DELETE' });
+                await apiFetch(`/api/categories/delete-category/${params.categoryId}`, { method: 'DELETE', token });
             }}
         />
     );

@@ -10,6 +10,7 @@ export default function DeleteOffer() {
     const params = useParams<{ offerId: string }>();
     const { status, data: session } = useSession();
     const router = useRouter();
+    const token = (session?.user as any)?.expressToken;
 
     if(session?.user?.role != "admin"){
         router.push("/")
@@ -22,7 +23,7 @@ export default function DeleteOffer() {
         <DeleteConfirmer
             ModelType={'Offer'}
             deleteAction={async () => {
-                await apiFetch(`/api/offers/delete-offer/${params.offerId}`, { method: 'DELETE' });
+                await apiFetch(`/api/offers/delete-offer/${params.offerId}`, { method: 'DELETE', token });
             }}
         />
     );

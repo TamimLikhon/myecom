@@ -17,9 +17,9 @@ export default function DeleteConfirmer({ ModelType, deleteAction }: Props) {
 					Sure about deleting this {ModelType}?
 				</h2>
 				<button
-					onClick={() => {
+					onClick={async () => {
 						setLoading(true);
-						deleteAction();
+						await deleteAction();
 						router.replace('/admin-controls');
 					}}
 					className='border-2 px-4 py-2 font-bold rounded-md border-red-900 hover:bg-red-900'>

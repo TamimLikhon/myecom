@@ -1,9 +1,10 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/usersModel.js';
+import { getJwtSecret } from '../utils/jwtSecret.js';
 
 export async function googleAuth(req, res) {
 	try {
-		const { name, email, image, mongoId, role } = req.body;
+		const { name, email, image, role } = req.body;
 
 		if (!email) {
 			return res
@@ -16,14 +17,18 @@ export async function googleAuth(req, res) {
 		if (user) {
 			user.name = name;
 			user.imageUrl = image;
-			user.role = role;
+			// Only update the role from the provider if it's explicitly elevated (not the default 'user').
+			// Otherwise, doing user.role = role will downgrade an 'admin' back to a 'user' on every login.
+			if (role && role !== 'user') {
+				user.role = role;
+			}
 			user = await user.save();
 		} else {
 			user = await new User({
 				name,
 				email,
 				imageUrl: image,
-				role: role
+				role: role || 'user'
 			});
 			user = await user.save();
 		}
@@ -34,7 +39,7 @@ export async function googleAuth(req, res) {
 				email: user.email,
 				role: user.role,
 			},
-			process.env.TOKEN_SECRET,
+			getJwtSecret(),
 			{ expiresIn: '8h' }
 		);
 

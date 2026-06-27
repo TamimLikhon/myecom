@@ -1,3 +1,5 @@
+'use client';
+
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { FiEdit2, FiTrash2 } from 'react-icons/fi';
@@ -13,8 +15,13 @@ interface Category {
 	description: string;
 }
 
+import { useSession } from 'next-auth/react';
+
 export default function CategoryCard({ category }: Props) {
 	const router = useRouter();
+	const { data: session } = useSession();
+	const token = (session?.user as any)?.expressToken;
+
 	return (
 		<div className="bg-white border border-gray-200 rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 w-full md:w-80 overflow-hidden flex flex-col">
 			{category?.imageUrl ? (
@@ -49,7 +56,10 @@ export default function CategoryCard({ category }: Props) {
 							if (confirm('Are you sure you want to delete this category?')) {
 								try {
 									const { apiFetch } = await import('@/lib/api');
-									await apiFetch(`/api/categories/delete-category/${category._id}`, { method: 'DELETE' });
+									await apiFetch(`/api/categories/delete-category/${category._id}`, { 
+										method: 'DELETE',
+										token: token
+									});
 									window.location.reload();
 								} catch (err) {
 									console.error(err);
