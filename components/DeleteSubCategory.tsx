@@ -1,29 +1,18 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import DeleteConfirmer from '@/components/DeleteConfirmer';
-import Loader from '@/components/Loader';
-import { useSession } from 'next-auth/react';
-import { useParams, useRouter} from 'next/navigation';
+import { useParams } from 'next/navigation';
 
-export default function DeleteSubcategory() {
-    const params = useParams<{ subcategoryId: string }>();
-    const { status, data: session } = useSession();
-    const router = useRouter();
-    const token = (session?.user as any)?.expressToken;
-    if (session?.user?.role != "admin"){
-        router.push("/")
-    }
+export default function DeleteSubCategory() {
+  const params = useParams<{ subcategoryId: string }>();
+  const subcategoryId = params.subcategoryId;
 
-    if ( status === 'loading') {
-        return <Loader />;
-    }
-    return (
-        <DeleteConfirmer
-            ModelType={'Subcategory'}
-            deleteAction={async () => {
-                await apiFetch(`/api/subcategories/delete-subcategory/${params.subcategoryId}`, { method: 'DELETE', token });
-            }}
-        />
-    );
+  return (
+    <DeleteConfirmer
+      modelType='Subcategory'
+      endpoint={`/api/subcategories/delete-subcategory/${subcategoryId}`}
+      redirectTo='/admin-controls/subcategories'
+      warningText='Products linked to this subcategory may also be affected.'
+    />
+  );
 }

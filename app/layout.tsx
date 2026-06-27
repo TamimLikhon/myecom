@@ -2,6 +2,8 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import { NextAuthProvider } from './Providers';
+import { CompareProvider } from '@/components/CompareProvider';
+import ComparisonBar from '@/components/comparison/ComparisonBar';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -43,10 +45,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <NextAuthProvider>
-          <Navbar />
-          <div className='min-h-screen h-full w-full'>
-            {children}
-          </div>
+          <CompareProvider>
+            <Navbar />
+            <div className='min-h-screen h-full w-full pb-16'>
+              {children}
+            </div>
+            <ComparisonBar />
+          </CompareProvider>
         </NextAuthProvider>
       </body>
     </html>

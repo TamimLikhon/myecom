@@ -1,104 +1,97 @@
 'use client';
+
 import { apiFetch } from '@/lib/api';
 import CategoryCard from '@/components/CategoryCard';
 import Loader from '@/components/Loader';
 import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { FiPlus, FiGrid } from 'react-icons/fi';
 import { MdCategory } from 'react-icons/md';
 import CreateCategory from '@/components/CreateCategory';
 
 interface Category {
-	_id: string;
-	name: string;
-	imageUrl: string;
-	description: string;
+  _id: string;
+  name: string;
+  imageUrl: string;
+  description: string;
 }
 
-export default function Categories() {
-	const router = useRouter();
-	const [categories, setCategories] = useState<Category[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [isCreating, setIsCreating] = useState(false);
-	const { status, data: session } = useSession();
+export default function CategoriesPage() {
+  const { status } = useSession();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
 
-	const fetchCategories = async () => {
-		setLoading(true);
-		const token = (session?.user as any)?.expressToken;
-		const result = await apiFetch<Category[]>('/api/categories/all-categories', { token });
-			setLoading(false);
-			try{
-				if(result.success && result.data){
-					setCategories(result.data);
-				}else{
-					throw new Error(result.message)
-				}
-			}catch(error: any){
-				console.log(error.message)
-			}
-	};
+  const fetchCategories = useCallback(async () => {
+    setLoading(true);
+    const result = await apiFetch<Category[]>('/api/categories/all-categories');
+    if (result.success && result.data) {
+      setCategories(result.data);
+    }
+    setLoading(false);
+  }, []);
 
-	useEffect(() => {
-		if (status === 'authenticated') {
-			fetchCategories();
-		}
-	}, [status, session]);
+  useEffect(() => {
+    if (status === 'authenticated') {
+      queueMicrotask(() => void fetchCategories());
+    }
+  }, [status, fetchCategories]);
 
-	if (status === 'loading') {
-		return <Loader />;
-	}
-	if(status === 'unauthenticated'){
-		return router.push('/login')
-	}
+  if (status === 'loading' || (loading && categories.length === 0)) {
+    return <Loader label='Loading categories…' />;
+  }
 
-	return (
-		<>
-				{/* Page Header */}
-				<div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
-					<div className="flex items-center gap-4">
-						<div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50">
-							<MdCategory className="text-blue-600 w-6 h-6" />
-						</div>
-						<div>
-							<h1 className="text-2xl font-bold text-gray-900">Categories</h1>
-							<p className="text-sm text-gray-500 mt-0.5">
-								{categories.length} {categories.length === 1 ? 'category' : 'categories'}
-							</p>
-						</div>
-					</div>
-					<button
-						className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm"
-						onClick={() => setIsCreating(!isCreating)}>
-						<FiPlus className="w-4 h-4" />
-						{isCreating ? 'Close' : 'Add Category'}
-					</button>
-				</div>
+  return (
+    <div className='space-y-8'>
+      <div className='flex items-center justify-between pb-6 border-b border-gray-100'>
+        <div className='flex items-center gap-4'>
+          <div className='flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50'>
+            <MdCategory className='text-blue-600 w-6 h-6' />
+          </div>
+          <div>
+            <h1 className='text-2xl font-bold text-gray-900'>Categories</h1>
+            <p className='text-sm text-gray-500 mt-0.5'>
+              {categories.length} {categories.length === 1 ? 'category' : 'categories'}
+            </p>
+          </div>
+        </div>
+        <button
+          type='button'
+          className='flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm'
+          onClick={() => setCreating((v) => !v)}
+        >
+          <FiPlus className='w-4 h-4' />
+          {creating ? 'Close' : 'Add Category'}
+        </button>
+      </div>
 
-				{/* Content */}
-				{isCreating ? (
-					<div className="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-						<CreateCategory />
-					</div>
-				) : categories.length < 1 ? (
-					<div className="flex flex-col items-center justify-center py-24 gap-4">
-						<div className="flex items-center justify-center w-20 h-20 rounded-full bg-gray-100">
-							<FiGrid className="w-9 h-9 text-gray-300" />
-						</div>
-						<p className="text-gray-500 font-medium">No categories yet</p>
-						<button
-							className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
-							onClick={() => setIsCreating(true)}>
-							<FiPlus className="w-4 h-4" /> Add your first category
-						</button>
-					</div>
-				) : (
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-						{categories.map((item) => (
-							<CategoryCard category={item} key={item._id} />
-						))}
-					</div>
-				)}
-		</>
-	);
+      {creating ? (
+        <CreateCategory onCreated={() => { void fetchCategories(); setCreating(false); }} />
+      ) : categories.length === 0 ? (
+        <div className='flex flex-col items-center justify-center py-24 gap-4 bg-gray-50 border border-dashed border-gray-200 rounded-2xl'>
+          <div className='flex items-center justify-center w-20 h-20 rounded-full bg-white shadow-sm'>
+            <FiGrid className='w-9 h-9 text-gray-300' />
+          </div>
+          <p className='text-gray-500 font-medium'>No categories yet</p>
+          <button
+            type='button'
+            className='flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors'
+            onClick={() => setCreating(true)}
+          >
+            <FiPlus className='w-4 h-4' /> Add your first category
+          </button>
+        </div>
+      ) : (
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'>
+          {categories.map((item) => (
+            <CategoryCard
+              key={item._id}
+              category={item}
+              onDeleted={(id) => setCategories((prev) => prev.filter((c) => c._id !== id))}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

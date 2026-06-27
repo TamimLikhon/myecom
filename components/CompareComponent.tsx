@@ -1,120 +1,54 @@
 'use client';
 
-import { useSession } from 'next-auth/react';
-import { useEffect, useState } from 'react';
+import { useCompare } from '@/components/CompareProvider';
+import { FaPlus, FaCheck } from 'react-icons/fa';
 
 interface CompareComponentProps {
-	productId: string;
+  productId: string;
 }
 
 export default function CompareComponent({ productId }: CompareComponentProps) {
-	const { data: session } = useSession();
-	const [inCompare, setInCompare] = useState(false);
-	const [loading, setLoading] = useState(false);
-	const [message, setMessage] = useState('');
-	const [isFull, setIsFull] = useState(false);
+  const { isInCompare, toggleCompare, isFull, loading } = useCompare();
+  const isComparing = isInCompare(productId);
+  const limitReached = isFull && !isComparing;
 
-	useEffect(() => {
-		const checkCompareStatus = async () => {
-			try {
-				const res = await fetch(
-					`${process.env.NEXT_PUBLIC_API_URL}/api/compare`,
-					{
-						headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
-					}
-				);
-				if (!res.ok) return;
-				const data = await res.json();
-				const compareDoc = data.data;
-				const productIds = compareDoc?.productIds || [];
-				const ids = Array.isArray(productIds)
-					? productIds.map((p: { _id?: string }) => p._id || p)
-					: [];
-				setInCompare(ids.includes(productId));
-				if (!ids.includes(productId) && ids.length >= 4) {
-					setIsFull(true);
-				}
-			} catch {
-				// not signed in or network error — ignore
-			}
-		};
-		checkCompareStatus();
-	}, [productId, session]);
+  const handleClick = () => {
+    if (limitReached) return;
+    void toggleCompare(productId);
+  };
 
-	const handleToggleCompare = async () => {
-		setLoading(true);
-		setMessage('');
+  const baseClass =
+    'btn rounded-lg w-full sm:w-auto gap-2 transition-all border font-medium';
 
-		if (!session?.user) {
-			setMessage('Please sign in to use compare');
-			setLoading(false);
-			return;
-		}
+  if (isComparing) {
+    return (
+      <button
+        type='button'
+        onClick={handleClick}
+        disabled={loading}
+        className={`${baseClass} bg-primary/15 border-primary text-primary hover:bg-primary/25`}
+        aria-pressed
+      >
+        <FaCheck className='w-3.5 h-3.5' />
+        Comparing
+      </button>
+    );
+  }
 
-		try {
-			if (inCompare) {
-				const res = await fetch(
-					`${process.env.NEXT_PUBLIC_API_URL}/api/compare/${productId}`,
-					{
-						method: 'DELETE',
-						headers: { 'x-user-id': (session.user as any).mongoId || '' },
-					}
-				);
-				const data = await res.json();
-				if (!res.ok) {
-					setMessage(data.message || 'Failed to remove');
-					return;
-				}
-				setInCompare(false);
-				setIsFull(false);
-				setMessage('Removed from compare');
-			} else {
-				const res = await fetch(
-					`${process.env.NEXT_PUBLIC_API_URL}/api/compare/add`,
-					{
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json',
-							'x-user-id': (session.user as any).mongoId || '',
-						},
-						body: JSON.stringify({ productId }),
-					}
-				);
-				const data = await res.json();
-				if (!res.ok) {
-					setMessage(data.message || 'Failed to add');
-					return;
-				}
-				setInCompare(true);
-				setMessage('Added to compare');
-			}
-		} catch {
-			setMessage('Something went wrong');
-		} finally {
-			setLoading(false);
-		}
-	};
-
-	const isDisabled = loading || (isFull && !inCompare);
-
-	return (
-		<div className='flex items-center gap-3'>
-			<button
-				className={`btn ${inCompare ? 'btn-error btn-outline' : 'btn-secondary'}`}
-				onClick={handleToggleCompare}
-				disabled={isDisabled}>
-				{loading
-					? 'Working...'
-					: inCompare
-						? 'Remove from Compare'
-						: 'Add to Compare'}
-			</button>
-			{message && (
-				<span
-					className={`text-sm ${inCompare ? 'text-error' : 'text-emerald-600'}`}>
-					{message}
-				</span>
-			)}
-		</div>
-	);
+  return (
+    <button
+      type='button'
+      onClick={handleClick}
+      disabled={loading || limitReached}
+      title={limitReached ? 'Limit reached — remove a product to compare another' : 'Add to compare'}
+      className={`${baseClass} ${
+        limitReached
+          ? 'bg-base-200 border-base-content/10 text-base-content/40 cursor-not-allowed'
+          : 'bg-base-100 border-base-content/20 text-base-content hover:border-primary/60 hover:text-primary'
+      }`}
+    >
+      <FaPlus className='w-3.5 h-3.5' />
+      Compare
+    </button>
+  );
 }

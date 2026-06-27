@@ -11,8 +11,8 @@ export interface VariantEntry {
   price: number;
   salePrice?: number;
   quantity: number;
-  imageFiles: File[];
-  imagePreviews: string[]; // existing URLs from server
+  imageFile: File | null;
+  imagePreview: string; // existing URL from server (single string)
 }
 
 interface Props {
@@ -39,13 +39,15 @@ export default function VariantCard({ variant, index, onChange, onRemove }: Prop
     update('attributes', variant.attributes.map((a, idx) => (idx === i ? { ...a, [field]: val } : a)));
   };
 
-  // Multiple Images
-  const handleImagesChange = (files: FileList | null) => {
-    if (!files) return;
-    update('imageFiles', [...(variant.imageFiles || []), ...Array.from(files)]);
+  // Single Image
+  const handleImageChange = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    update('imageFile', files[0]);
   };
-  const removeNewImage = (i: number) => update('imageFiles', (variant.imageFiles || []).filter((_, idx) => idx !== i));
-  const removeExistingImage = (i: number) => update('imagePreviews', (variant.imagePreviews || []).filter((_, idx) => idx !== i));
+  const removeImage = () => {
+    update('imageFile', null);
+    update('imagePreview', '');
+  };
 
   const attrSummary = (variant.attributes || [])
     .filter((a) => a.key && a.value)
@@ -156,42 +158,39 @@ export default function VariantCard({ variant, index, onChange, onRemove }: Prop
             </label>
           </div>
 
-          {/* Multiple Images */}
+          {/* Single Image */}
           <div className="space-y-2">
-            <span className="text-xs font-medium text-base-content/60">Images (multiple)</span>
-            <div className="flex flex-wrap gap-2">
-              {/* Existing server images */}
-              {(variant.imagePreviews || []).map((url, i) => (
-                <div key={`existing-${i}`} className="relative w-14 h-14 rounded-lg overflow-hidden ring-1 ring-base-content/10 group">
-                  <Image src={url} alt={`img-${i}`} fill className="object-cover" />
+            <span className="text-xs font-medium text-base-content/60">Variant Image</span>
+            <div className="flex items-center gap-3">
+              {(variant.imagePreview || variant.imageFile) ? (
+                <div className="relative w-20 h-20 rounded-lg overflow-hidden ring-1 ring-base-content/10 group">
+                  {variant.imageFile ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={URL.createObjectURL(variant.imageFile)} alt="variant preview" className="object-cover w-full h-full" />
+                  ) : (
+                    <Image src={variant.imagePreview} alt="variant preview" fill className="object-cover" />
+                  )}
                   <button
                     type="button"
                     className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
-                    onClick={() => removeExistingImage(i)}
+                    onClick={removeImage}
                   >
                     <FaTimes className="w-3 h-3 text-white" />
                   </button>
                 </div>
-              ))}
-              {/* New file previews */}
-              {(variant.imageFiles || []).map((file, i) => (
-                <div key={`new-${i}`} className="relative w-14 h-14 rounded-lg overflow-hidden ring-1 ring-primary/40 group">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={URL.createObjectURL(file)} alt={`new-${i}`} className="object-cover w-full h-full" />
-                  <button
-                    type="button"
-                    className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
-                    onClick={() => removeNewImage(i)}
-                  >
-                    <FaTimes className="w-3 h-3 text-white" />
-                  </button>
-                </div>
-              ))}
-              {/* Upload trigger */}
-              <label className="w-14 h-14 rounded-lg border border-dashed border-base-content/20 flex items-center justify-center cursor-pointer hover:border-primary/50 transition-colors">
-                <FaUpload className="w-4 h-4 text-base-content/40" />
-                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleImagesChange(e.target.files)} />
-              </label>
+              ) : (
+                <label className="w-20 h-20 rounded-lg border border-dashed border-base-content/20 flex flex-col items-center justify-center cursor-pointer hover:border-primary/50 transition-colors text-base-content/40">
+                  <FaUpload className="w-4 h-4 mb-0.5" />
+                  <span className="text-[10px] font-medium">Upload</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageChange(e.target.files)} />
+                </label>
+              )}
+              <div className="flex-1 text-xs text-base-content/50">
+                <p>Each variant has one image shown when this combination is selected.</p>
+                {variant.imagePreview && !variant.imageFile && (
+                  <p className="mt-1 text-base-content/40">Currently using existing uploaded image.</p>
+                )}
+              </div>
             </div>
           </div>
         </div>

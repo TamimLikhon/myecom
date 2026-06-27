@@ -2,148 +2,130 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import Image from 'next/image';
+import { apiFetch } from '@/lib/api';
+import { resolveBaseVariants, type BaseVariant, type RawVariant, type ProductParentLite } from '@/lib/comparison';
+import ComparisonTable from '@/components/comparison/ComparisonTable';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 
-interface Product {
-	_id: string;
-	name: string;
-	title: string;
-	price: number;
-	imageUrl: string | string[];
-	description: string;
-	category: { _id: string; name: string };
-}
+type ProductDetail = BaseVariant;
 
 export default function ComparePage() {
-	const { data: session } = useSession();
-	const [products, setProducts] = useState<Product[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState('');
+  const { data: session } = useSession();
+  const [items, setItems] = useState<ProductDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-	const fetchCompare = async () => {
-		setLoading(true);
-		setError('');
+  const token = session?.user?.expressToken;
 
-		try {
-			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_API_URL}/api/compare`,
-				{ headers: { 'x-user-id': (session?.user as any)?.mongoId || '' } }
-			);
+  useEffect(() => {
+    if (!token) {
+      Promise.resolve().then(() => {
+        setLoading(false);
+        setItems([]);
+      });
+      return;
+    }
 
-			if (!res.ok) {
-				const data = await res.json();
-				setError(data.message || 'Failed to load compare list');
-				return;
-			}
+    let cancelled = false;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const listRes = await apiFetch<{ productIds: string[] }>('/api/compare', { token });
+        const productIds = listRes.data?.productIds || [];
+        if (productIds.length === 0) {
+          if (!cancelled) {
+            setItems([]);
+            setLoading(false);
+          }
+          return;
+        }
 
-			const data = await res.json();
-			const compareDoc = data.data;
-			const productIds = compareDoc?.productIds || [];
-			setProducts(Array.isArray(productIds) ? productIds : []);
-		} catch {
-			setError('Something went wrong');
-		} finally {
-			setLoading(false);
-		}
-	};
+        const fetched: ProductDetail[] = [];
+        for (const productId of productIds) {
+          const result = await apiFetch<RawProductPayload>(`/api/products/slug/${productId}`, { token });
+          const product = result.data;
+          if (!product) continue;
+          const variants: RawVariant[] = (product.variants || []).map((v) => ({
+            _id: v._id,
+            name: v.name,
+            price: v.price ?? 0,
+            salePrice: v.salePrice,
+            quantity: v.quantity ?? 0,
+            imageUrl: v.imageUrl,
+            attributes: v.attributes,
+          }));
+          const parentLite: ProductParentLite = {
+            _id: product._id,
+            name: product.name,
+            slug: product.slug,
+            imageUrl: product.imageUrl,
+            basePrice: product.basePrice,
+            salePrice: product.salePrice,
+            quantity: product.quantity,
+            category: product.category,
+            specifications: product.specifications,
+          };
+          const baseList = resolveBaseVariants(variants, ['region', 'color'], parentLite);
+          // Add one row per base variant (so e.g. 256GB and 512GB each show as columns).
+          for (const base of baseList) {
+            fetched.push({ ...base, productId: parentLite._id, productName: parentLite.name, productSlug: parentLite.slug, productImage: base.productImage || (parentLite.imageUrl || '') });
+          }
+        }
+        if (!cancelled) {
+          setItems(fetched);
+          setLoading(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setError('Failed to load comparison data');
+          setLoading(false);
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
-	useEffect(() => {
-		fetchCompare();
-	}, []);
+  if (loading) return <Loader />;
+  if (error) return <MsgShower msg={error} />;
 
-	const handleRemove = async (productId: string) => {
-		try {
-			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_API_URL}/api/compare/${productId}`,
-				{
-					method: 'DELETE',
-					headers: { 'x-user-id': (session?.user as any)?.mongoId || '' },
-				}
-			);
+  return (
+    <main className='min-h-screen py-10 px-4 sm:px-6 max-w-7xl mx-auto'>
+      <div className='mb-6 flex items-end justify-between flex-wrap gap-3'>
+        <div>
+          <h1 className='text-3xl font-bold'>Compare Products</h1>
+          <p className='text-sm text-base-content/60 mt-1'>
+            {items.length === 0
+              ? 'Add products to compare from any product page.'
+              : `Comparing ${items.length} option${items.length === 1 ? '' : 's'}.`}
+          </p>
+        </div>
+      </div>
+      <ComparisonTable items={items} />
+    </main>
+  );
+}
 
-			if (res.ok) {
-				setProducts((prev) => prev.filter((p) => p._id !== productId));
-			}
-		} catch {
-			// ignore
-		}
-	};
-
-	if (loading) return <Loader />;
-	if (error) return <MsgShower msg={error} />;
-
-	return (
-		<main className='min-h-screen bg-[#f6f7f4] py-12'>
-			<div className='mx-auto max-w-7xl px-5 sm:px-8'>
-				<h1 className='text-3xl font-bold text-slate-950 mb-8'>
-					Compare Products
-				</h1>
-
-				{products.length === 0 ? (
-					<div className='flex flex-col items-center justify-center py-20 text-center'>
-						<p className='text-lg text-slate-500'>
-							No products to compare.
-						</p>
-						<p className='text-sm text-slate-400 mt-2'>
-							Browse products and add them to compare.
-						</p>
-					</div>
-				) : (
-					<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
-						{products.map((product) => (
-							<div
-								key={product._id}
-								className='card bg-slate-800 shadow-xl rounded-lg overflow-hidden'>
-								<figure>
-									{(Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl) ? (
-										<Image
-											src={Array.isArray(product.imageUrl) ? product.imageUrl[0] : product.imageUrl}
-											alt={product.name || product.title}
-											width={400}
-											height={300}
-											className='object-cover h-48 w-full'
-										/>
-									) : (
-										<div className='h-48 w-full bg-slate-700 flex items-center justify-center text-slate-400'>
-											No image
-										</div>
-									)}
-								</figure>
-
-								<div className='card-body bg-slate-900 text-gray-100 p-5'>
-									<h2 className='card-title text-lg font-bold'>
-										{product.name || product.title}
-									</h2>
-
-									<p className='text-xl font-bold text-emerald-400'>
-										${product.price}
-									</p>
-
-									{product.category?.name && (
-										<p className='text-xs uppercase tracking-wider text-slate-400'>
-											{product.category.name}
-										</p>
-									)}
-
-									<p className='text-sm text-gray-300 line-clamp-3'>
-										{product.description}
-									</p>
-
-									<div className='card-actions justify-end mt-4'>
-										<button
-											className='btn btn-error btn-sm btn-outline'
-											onClick={() => handleRemove(product._id)}>
-											Remove
-										</button>
-									</div>
-								</div>
-							</div>
-						))}
-					</div>
-				)}
-			</div>
-		</main>
-	);
+interface RawProductPayload {
+  _id: string;
+  name: string;
+  slug?: string;
+  imageUrl?: string;
+  basePrice?: number;
+  salePrice?: number;
+  quantity?: number;
+  category?: { _id?: string; name?: string };
+  specifications?: { key: string; value: string }[];
+  variants?: Array<{
+    _id?: string;
+    name?: string;
+    price?: number;
+    salePrice?: number;
+    quantity?: number;
+    imageUrl?: string[] | string;
+    attributes?: { key: string; value: string }[];
+  }>;
 }

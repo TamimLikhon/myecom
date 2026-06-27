@@ -37,6 +37,22 @@ export async function apiFetch<T = any>(
     headers,
   });
 
-  const json = await res.json();
+  let json: { success?: boolean; data?: T; message?: string; error?: string };
+  try {
+    json = await res.json();
+  } catch (parseErr) {
+    throw new Error(
+      `apiFetch: non-JSON response (status ${res.status}) from ${endpoint}: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`
+    );
+  }
+
+  if (!res.ok || json.success === false) {
+    console.error('[apiFetch] non-OK response', {
+      endpoint,
+      status: res.status,
+      body: json,
+    });
+  }
+
   return json;
 }

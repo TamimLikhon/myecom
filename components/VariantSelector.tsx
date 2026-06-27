@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 
 interface Attribute {
   key: string;
@@ -13,7 +13,7 @@ interface VariantData {
   price: number;
   salePrice?: number;
   quantity: number;
-  imageUrl: string[];
+  imageUrl: string;
   attributes?: Attribute[];
   activeOffer?: { discountPercentage: number };
 }
@@ -29,6 +29,12 @@ function capitalize(s: string) {
 }
 
 export default function VariantSelector({ variants, onSelect, defaultVariant }: Props) {
+  // Store onSelect in a ref to avoid it being a useEffect dependency
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  });
+
   // Collect all unique attribute keys across all variants
   const attributeKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -82,9 +88,10 @@ export default function VariantSelector({ variants, onSelect, defaultVariant }: 
 
   const isMismatch = Object.keys(selected).length > 0 && !matchingVariant;
 
+  // Notify parent when variant changes — using ref avoids cascading re-renders
   useEffect(() => {
-    onSelect(matchingVariant, isMismatch);
-  }, [matchingVariant, isMismatch, onSelect]);
+    onSelectRef.current(matchingVariant, isMismatch);
+  }, [matchingVariant, isMismatch]);
 
   if (attributeKeys.length === 0) return null;
 

@@ -20,7 +20,7 @@ const inventorySchema = Joi.object({
       price: Joi.number().min(0).required(),
       salePrice: Joi.number().min(0).allow(null),
       quantity: Joi.number().min(0).required(),
-      imageUrl: Joi.array().items(Joi.string())
+      imageUrl: Joi.string().allow('', null),
     })
   )
 });

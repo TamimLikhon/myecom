@@ -22,8 +22,8 @@ export default function VariantEditor({ variants, onChange }: Props) {
         price: 0,
         salePrice: undefined,
         quantity: 0,
-        imageFiles: [],
-        imagePreviews: [],
+        imageFile: null,
+        imagePreview: '',
       },
     ]);
   };

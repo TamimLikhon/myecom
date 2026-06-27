@@ -2,83 +2,103 @@
 
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
+import { apiFetch } from '@/lib/api';
 
 interface CartComponentProps {
-	productId: string;
-	selectedColor?: string;
-	selectedStorage?: string;
-	selectedRegion?: string;
+  productId: string;
+  selectedVariantId?: string;
+  quantity?: number;
+  disabled?: boolean;
+  label?: string;
+  onSuccess?: () => void;
 }
 
-export default function CartComponent({ productId, selectedColor = '', selectedStorage = '', selectedRegion = '' }: CartComponentProps) {
-	const { data: session } = useSession();
-	const [quantity, setQuantity] = useState(1);
-	const [loading, setLoading] = useState(false);
-	const [message, setMessage] = useState('');
-	const [isError, setIsError] = useState(false);
+export default function CartComponent({
+  productId,
+  selectedVariantId,
+  quantity = 1,
+  disabled = false,
+  label = 'Add to Cart',
+  onSuccess,
+}: CartComponentProps) {
+  const { data: session } = useSession();
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [message, setMessage] = useState('');
+  const [isError, setIsError] = useState(false);
+  const [shake, setShake] = useState(false);
 
-	const handleAddToCart = async () => {
-		setLoading(true);
-		setMessage('');
-		setIsError(false);
+  const handleAddToCart = async () => {
+    if (loading || disabled) return;
 
-		if (!session?.user) {
-			setMessage('Please sign in to add items to cart');
-			setIsError(true);
-			setLoading(false);
-			return;
-		}
+    if (!session?.user) {
+      setMessage('Please sign in to add items to cart');
+      setIsError(true);
+      setShake(true);
+      setTimeout(() => setShake(false), 400);
+      return;
+    }
 
-		try {
-			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_API_URL}/api/cart/add`,
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						'x-user-id': (session.user as any).mongoId || '',
-					},
-					body: JSON.stringify({ productId, quantity, selectedColor, selectedStorage, selectedRegion }),
-				}
-			);
+    const token = session.user.expressToken;
+    if (!token) {
+      setMessage('Authentication error — please sign in again');
+      setIsError(true);
+      setShake(true);
+      setTimeout(() => setShake(false), 400);
+      return;
+    }
 
-			const data = await res.json();
+    setLoading(true);
+    setMessage('');
+    setIsError(false);
 
-			if (!res.ok) {
-				setMessage(data.message || 'Failed to add to cart');
-				setIsError(true);
-				return;
-			}
+    const result = await apiFetch('/api/cart/add', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({
+        productId,
+        quantity,
+        selectedvarriant: selectedVariantId || productId,
+      }),
+    });
 
-			setMessage('Added to cart!');
-		} catch {
-			setMessage('Network error — is the server running?');
-			setIsError(true);
-		} finally {
-			setLoading(false);
-		}
-	};
+    setLoading(false);
 
-	return (
-		<div className='flex items-center gap-3'>
-			<input
-				type='number'
-				min={1}
-				value={quantity}
-				onChange={(e) => setQuantity(Number(e.target.value))}
-				className='input input-bordered w-20'
-			/>
-			<button
-				className='btn btn-primary'
-				onClick={handleAddToCart}
-				disabled={loading}>
-				{loading ? 'Adding...' : 'Add to Cart'}
-			</button>
-			{message && (
-				<span className={`text-sm ${isError ? 'text-red-500' : 'text-emerald-600'}`}>
-					{message}
-				</span>
-			)}
-		</div>
-	);
+    if (!result.success) {
+      setMessage(result.message || 'Failed to add to cart');
+      setIsError(true);
+      setShake(true);
+      setTimeout(() => setShake(false), 400);
+      return;
+    }
+
+    setSuccess(true);
+    setMessage('Added to cart!');
+    onSuccess?.();
+    setTimeout(() => setSuccess(false), 1400);
+  };
+
+  return (
+    <div className='flex flex-col gap-1 w-full sm:w-auto'>
+      <button
+        type='button'
+        onClick={handleAddToCart}
+        disabled={loading || disabled}
+        className={`btn btn-primary w-full sm:w-auto rounded-lg font-semibold transition-all ${
+          shake ? 'animate-[shake_0.4s_ease-in-out]' : ''
+        } ${success ? 'bg-success border-success text-success-content' : ''}`}
+      >
+        {loading ? (
+          <span className='loading loading-spinner loading-sm' />
+        ) : success ? (
+          '✓ Added'
+        ) : (
+          label
+        )}
+      </button>
+      {message && (
+        <span className={`text-xs ${isError ? 'text-error' : 'text-success'}`}>{message}</span>
+      )}
+    </div>
+  );
 }

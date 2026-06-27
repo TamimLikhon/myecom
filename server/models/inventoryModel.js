@@ -26,7 +26,9 @@ const inventorySchema = new Schema(
         price:     { type: Number, required: true },
         salePrice: Number,
         quantity:  { type: Number, required: true, default: 0 },
-        imageUrl:   [String],
+        imageUrl:   {
+          type: String,
+        }
       },
     ],
   },

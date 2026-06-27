@@ -1,4 +1,4 @@
-import ProductDetailClient from '@/components/ProductDetailClient';
+import ProductDetailClient, { type ProductParent } from '@/components/ProductDetailClient';
 
 interface Attribute {
   key: string;
@@ -11,9 +11,8 @@ interface Variant {
   price: number;
   salePrice?: number;
   quantity: number;
-  imageUrl: string[];
+  imageUrl: string;
   attributes?: Attribute[];
-  activeOffer?: { discountPercentage: number };
 }
 
 interface Specification {
@@ -21,25 +20,36 @@ interface Specification {
   value: string;
 }
 
-interface ProductParent {
+interface RawProduct {
   _id: string;
   name: string;
-  description: string;
+  slug?: string;
+  description?: string;
   brand?: string;
   price?: number;
   basePrice?: number;
   salePrice?: number;
-  category: { name: string };
+  quantity?: number;
+  category?: { name: string };
   subcategory?: { name: string };
-  imageUrl: string;
-  hasVariants: boolean;
-  specifications: Specification[];
+  imageUrl?: string;
+  hasVariants?: boolean;
+  specifications?: Specification[];
   activeOffer?: {
     offerName: string;
     discountPercentage: number;
     offerstartDate: string;
     offerendDate: string;
   };
+  variants?: Array<{
+    _id?: string;
+    name?: string;
+    price?: number;
+    salePrice?: number;
+    quantity?: number;
+    imageUrl?: string[] | string;
+    attributes?: Attribute[];
+  }>;
 }
 
 interface ProductData {
@@ -53,41 +63,46 @@ const fetchProduct = async (slug: string): Promise<ProductData | null> => {
       `${process.env.NEXT_PUBLIC_API_URL}/api/products/slug/${slug}`,
       { cache: 'no-store' }
     );
-    if (res.ok) {
-      const json = await res.json();
-      const product = json.data;
-      if (!product) return null;
+    if (!res.ok) return null;
+    const json = await res.json();
+    const product = json.data as RawProduct | undefined;
+    if (!product) return null;
 
-      const variants: Variant[] = (product.variants || []).map((v: any, i: number) => ({
+    const variants: Variant[] = (product.variants || []).map((v, i) => {
+      const raw = v.imageUrl;
+      let imageUrl = '';
+      if (typeof raw === 'string' && raw) imageUrl = raw;
+      else if (Array.isArray(raw) && raw.length > 0) imageUrl = raw[0] || '';
+      else if (product.imageUrl) imageUrl = product.imageUrl;
+      return {
         _id: v._id || `variant-${i}`,
         name: v.name,
-        price: v.price || 0,
+        price: v.price ?? 0,
         salePrice: v.salePrice,
-        quantity: v.quantity || 0,
-        imageUrl: Array.isArray(v.imageUrl) ? v.imageUrl : (v.imageUrl ? [v.imageUrl] : (product.imageUrl ? [product.imageUrl] : [])),
+        quantity: v.quantity ?? 0,
+        imageUrl,
         attributes: v.attributes || [],
-        activeOffer: product.activeOffer,
-      }));
-
-      const parent: ProductParent = {
-        _id: product._id,
-        name: product.name,
-        description: product.description || '',
-        brand: product.brand,
-        price: product.price,
-        basePrice: product.basePrice,
-        salePrice: product.salePrice,
-        category: product.category || { name: '' },
-        subcategory: product.subcategory,
-        imageUrl: product.imageUrl || '',
-        hasVariants: product.hasVariants || false,
-        specifications: product.specifications || [],
-        activeOffer: product.activeOffer,
       };
+    });
 
-      return { parent, variants };
-    }
-    return null;
+    const parent: ProductParent = {
+      _id: product._id,
+      name: product.name,
+      description: product.description || '',
+      brand: product.brand,
+      price: product.price,
+      basePrice: product.basePrice,
+      salePrice: product.salePrice,
+      quantity: product.quantity,
+      category: product.category || { name: '' },
+      subcategory: product.subcategory,
+      imageUrl: product.imageUrl || '',
+      hasVariants: product.hasVariants || false,
+      specifications: product.specifications || [],
+      activeOffer: product.activeOffer,
+    };
+
+    return { parent, variants };
   } catch {
     return null;
   }
@@ -103,8 +118,8 @@ export default async function ProductPage({
 
   if (!data || !data.parent) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <p className="text-lg text-slate-500">Product not found.</p>
+      <div className='min-h-[60vh] flex items-center justify-center'>
+        <p className='text-lg text-slate-500'>Product not found.</p>
       </div>
     );
   }

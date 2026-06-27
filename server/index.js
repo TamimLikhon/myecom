@@ -22,7 +22,10 @@ import uploadRouter from './routers/uploadRouter.js';
 const app = express();
 app.use(cors({
 	origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-	credentials: true
+	credentials: true,
+	allowedHeaders: ['Content-Type', 'Authorization'],
+	exposedHeaders: ['Content-Type', 'Authorization'],
+	methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
 }));
 app.use(helmet());
 app.use(cookieParser());

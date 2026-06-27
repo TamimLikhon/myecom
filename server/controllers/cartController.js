@@ -55,9 +55,24 @@ export async function getCart(req, res) {
 
     const enriched = cartItems.map((item) => {
       const product = item.productId;
+      if (!product) {
+        return { ...item.toObject(), productId: null };
+      }
+      const variantId = item.selectedvarriant?.toString();
+      const variant = (product.variants || []).find(
+        (v) => v._id && v._id.toString() === variantId
+      );
+      const variantImage = variant?.imageUrl || product.imageUrl;
+      const variantName = variant?.name || product.name;
+      const variantPrice = variant?.salePrice ?? variant?.price;
       return {
         ...item.toObject(),
-        productId: { ...(product), imageUrl: selectedvarriant.imageUrl, name:selectedvarriant.name, price: selectedvarriant.price },
+        productId: {
+          ...product,
+          imageUrl: variantImage,
+          name: variantName,
+          price: variantPrice,
+        },
       };
     });
 
