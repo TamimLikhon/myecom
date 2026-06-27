@@ -40,12 +40,22 @@ export default function CategoryCard({ category }: Props) {
 				<div className="flex gap-2 mt-auto pt-3 border-t border-gray-100">
 					<button
 						className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-blue-600 text-blue-600 text-sm font-medium hover:bg-blue-50 transition-colors"
-						onClick={() => router.push(`/admin-controls/categories/update/${category._id}`)}>
+						onClick={() => router.push(`/admin-controls/categories/${category._id}`)}>
 						<FiEdit2 className="w-3.5 h-3.5" /> Edit
 					</button>
 					<button
 						className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-red-500 text-red-500 text-sm font-medium hover:bg-red-50 transition-colors"
-						onClick={() => router.push(`/admin-controls/categories/delete/${category._id}`)}>
+						onClick={async () => {
+							if (confirm('Are you sure you want to delete this category?')) {
+								try {
+									const { apiFetch } = await import('@/lib/api');
+									await apiFetch(`/api/categories/delete-category/${category._id}`, { method: 'DELETE' });
+									window.location.reload();
+								} catch (err) {
+									console.error(err);
+								}
+							}
+						}}>
 						<FiTrash2 className="w-3.5 h-3.5" /> Delete
 					</button>
 				</div>

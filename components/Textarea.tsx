@@ -1,11 +1,6 @@
 import { MdErrorOutline } from 'react-icons/md';
-import type { TextareaHTMLAttributes } from 'react';
 
-interface Props
-	extends Omit<
-		TextareaHTMLAttributes<HTMLTextAreaElement>,
-		'name' | 'className' | 'placeholder' | 'required'
-	> {
+interface Props extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
 	labelAttr?: string;
 	nameAttr: string;
 	classAttr?: string;

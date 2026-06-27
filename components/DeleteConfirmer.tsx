@@ -11,8 +11,8 @@ export default function DeleteConfirmer({ ModelType, deleteAction }: Props) {
 	const [loading, setLoading] = useState(false);
 	const router = useRouter();
 	return (
-		<div className='h-screen w-full flex items-center justify-center'>
-			<div className='w-full bg-base-100 h-56 -mt-20 mx-6 rounded-lg flex flex-col justify-evenly items-center'>
+		<div className='w-full flex items-center justify-center'>
+			<div className='w-full bg-base-100 h-56 mx-6 rounded-lg flex flex-col justify-evenly items-center shadow-xl'>
 				<h2 className='font-bold my-4 text-red-400'>
 					Sure about deleting this {ModelType}?
 				</h2>

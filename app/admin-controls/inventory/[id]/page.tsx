@@ -24,7 +24,6 @@ interface Subcategory {
   categoryId: string;
 }
 
-/** Map a backend variant to the frontend VariantEntry shape */
 function variantToEntry(v: any): VariantEntry {
   return {
     id: v._id || crypto.randomUUID(),

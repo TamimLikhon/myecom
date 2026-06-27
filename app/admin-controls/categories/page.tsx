@@ -2,12 +2,12 @@
 import { apiFetch } from '@/lib/api';
 import CategoryCard from '@/components/CategoryCard';
 import Loader from '@/components/Loader';
-import MsgShower from '@/components/MsgShower';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { FiPlus, FiGrid } from 'react-icons/fi';
 import { MdCategory } from 'react-icons/md';
+import CreateCategory from '@/components/CreateCategory';
 
 interface Category {
 	_id: string;
@@ -20,32 +20,37 @@ export default function Categories() {
 	const router = useRouter();
 	const [categories, setCategories] = useState<Category[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [isCreating, setIsCreating] = useState(false);
 	const { status, data: session } = useSession();
 
-	useEffect(() => {
-		const fetchCategories = async () => {
-			setLoading(true);
-			try {
-				const result = await apiFetch<Category[]>('/api/categories/all-categories');
-				if (result.success && result.data) {
+	const fetchCategories = async () => {
+		setLoading(true);
+			const result = await apiFetch<Category[]>('/api/categories/all-categories');
+			setLoading(false);
+			try{
+				if(result.success && result.data){
 					setCategories(result.data);
+				}else{
+					throw new Error(result.message)
 				}
-				setLoading(false);
-			} catch (error) {
-				console.log(error);
+			}catch(error: any){
+				console.log(error.message)
 			}
-		};
+	};
 
+	useEffect(() => {
 		fetchCategories();
 	}, []);
 
-	if (loading || status === 'loading') {
+	if (status === 'loading') {
 		return <Loader />;
+	}
+	if(status === 'unauthenticated'){
+		return router.push('/login')
 	}
 
 	return (
-		<div className="min-h-screen bg-white">
-			<div className="max-w-6xl mx-auto px-6 py-10">
+		<>
 				{/* Page Header */}
 				<div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
 					<div className="flex items-center gap-4">
@@ -61,14 +66,18 @@ export default function Categories() {
 					</div>
 					<button
 						className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm"
-						onClick={() => router.push('/admin-controls/categories/add-new')}>
+						onClick={() => setIsCreating(!isCreating)}>
 						<FiPlus className="w-4 h-4" />
-						Add Category
+						{isCreating ? 'Close' : 'Add Category'}
 					</button>
 				</div>
 
 				{/* Content */}
-				{categories.length < 1 ? (
+				{isCreating ? (
+					<div className="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+						<CreateCategory />
+					</div>
+				) : categories.length < 1 ? (
 					<div className="flex flex-col items-center justify-center py-24 gap-4">
 						<div className="flex items-center justify-center w-20 h-20 rounded-full bg-gray-100">
 							<FiGrid className="w-9 h-9 text-gray-300" />
@@ -76,7 +85,7 @@ export default function Categories() {
 						<p className="text-gray-500 font-medium">No categories yet</p>
 						<button
 							className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
-							onClick={() => router.push('/admin-controls/categories/add-new')}>
+							onClick={() => setIsCreating(true)}>
 							<FiPlus className="w-4 h-4" /> Add your first category
 						</button>
 					</div>
@@ -87,7 +96,6 @@ export default function Categories() {
 						))}
 					</div>
 				)}
-			</div>
-		</div>
+		</>
 	);
 }

@@ -3,6 +3,7 @@ import express, { json, urlencoded } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 
 import authRouter from './routers/authRouter.js';
 import productsRouter from './routers/productsRouter.js';
@@ -19,13 +20,16 @@ import adminRouter from './routers/adminRouter.js';
 import uploadRouter from './routers/uploadRouter.js';
 
 const app = express();
-app.use(cors());
+app.use(cors({
+	origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+	credentials: true
+}));
 app.use(helmet());
 app.use(cookieParser());
 app.use(json());
 app.use(urlencoded({ extended: true }));
 
-connect(process.env.MONGODB_URI)
+mongoose.connect(process.env.MONGODB_URI)
 	.then(() => {
 		console.log('Database connected');
 	})

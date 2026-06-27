@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { FiPlus, FiEdit2, FiTrash2, FiTag } from 'react-icons/fi';
 import { MdLocalOffer } from 'react-icons/md';
+import CreateOffer from '@/components/CreateOffer';
 
 interface Offer {
 	_id: string;
@@ -22,22 +23,24 @@ export default function Offers() {
 	const router = useRouter();
 	const [offers, setOffers] = useState<Offer[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [isCreating, setIsCreating] = useState(false);
 	const { status } = useSession();
 
-	useEffect(() => {
-		const fetchData = async () => {
-			setLoading(true);
-			try {
-				const result = await apiFetch<Offer[]>('/api/offers/all-offers');
-				if (result.success && result.data) {
-					setOffers(result.data);
-				}
-			} catch (error) {
-				console.log(error);
-			} finally {
-				setLoading(false);
+	const fetchData = async () => {
+		setLoading(true);
+		try {
+			const result = await apiFetch<Offer[]>('/api/offers/all-offers');
+			if (result.success && result.data) {
+				setOffers(result.data);
 			}
-		};
+		} catch (error) {
+			console.log(error);
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useEffect(() => {
 		fetchData();
 	}, []);
 
@@ -49,8 +52,7 @@ export default function Offers() {
 		new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 	return (
-		<div className="min-h-screen bg-white">
-			<div className="max-w-6xl mx-auto px-6 py-10">
+		<>
 				{/* Page Header */}
 				<div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-100">
 					<div className="flex items-center gap-4">
@@ -66,14 +68,18 @@ export default function Offers() {
 					</div>
 					<button
 						className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm"
-						onClick={() => router.push('/admin-controls/offers/add-new')}>
+						onClick={() => setIsCreating(!isCreating)}>
 						<FiPlus className="w-4 h-4" />
-						Add Offer
+						{isCreating ? 'Close' : 'Add Offer'}
 					</button>
 				</div>
 
 				{/* Content */}
-				{offers.length < 1 ? (
+				{isCreating ? (
+					<div className="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+						<CreateOffer />
+					</div>
+				) : offers.length < 1 ? (
 					<div className="flex flex-col items-center justify-center py-24 gap-4">
 						<div className="flex items-center justify-center w-20 h-20 rounded-full bg-gray-100">
 							<FiTag className="w-9 h-9 text-gray-300" />
@@ -81,7 +87,7 @@ export default function Offers() {
 						<p className="text-gray-500 font-medium">No offers yet</p>
 						<button
 							className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
-							onClick={() => router.push('/admin-controls/offers/add-new')}>
+							onClick={() => setIsCreating(true)}>
 							<FiPlus className="w-4 h-4" /> Create your first offer
 						</button>
 					</div>
@@ -133,12 +139,22 @@ export default function Offers() {
 									<div className="flex gap-2 pt-3 border-t border-gray-100">
 										<button
 											className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-blue-600 text-blue-600 text-sm font-medium hover:bg-blue-50 transition-colors"
-											onClick={() => router.push(`/admin-controls/offers/update/${offer._id}`)}>
+											onClick={() => router.push(`/admin-controls/offers/${offer._id}`)}>
 											<FiEdit2 className="w-3.5 h-3.5" /> Edit
 										</button>
 										<button
 											className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-red-500 text-red-500 text-sm font-medium hover:bg-red-50 transition-colors"
-											onClick={() => router.push(`/admin-controls/offers/delete/${offer._id}`)}>
+											onClick={async () => {
+												if (confirm('Are you sure you want to delete this offer?')) {
+													try {
+														const { apiFetch } = await import('@/lib/api');
+														await apiFetch(`/api/offers/delete-offer/${offer._id}`, { method: 'DELETE' });
+														window.location.reload();
+													} catch (err) {
+														console.error(err);
+													}
+												}
+											}}>
 											<FiTrash2 className="w-3.5 h-3.5" /> Delete
 										</button>
 									</div>
@@ -147,7 +163,6 @@ export default function Offers() {
 						))}
 					</div>
 				)}
-			</div>
-		</div>
+		</>
 	);
 }
