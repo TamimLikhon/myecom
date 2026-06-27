@@ -34,10 +34,10 @@ export default function CreateOffer() {
     const [loadingSubcategories, setLoadingSubcategories] = useState(false);
 
     useEffect(() => {
-        apiFetch<Category[]>('/api/categories/all-categories')
+        apiFetch<Category[]>('/api/categories/all-categories', { token })
             .then((res) => { if (res.success && res.data) setCategories(res.data); })
             .catch(() => setCategories([]));
-    }, []);
+    }, [token]);
 
     const handleCategoryChange = async (categoryId: string) => {
         setSelectedCategory(categoryId);
@@ -50,8 +50,8 @@ export default function CreateOffer() {
 
         try {
             const [subRes, prodRes] = await Promise.all([
-                apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`),
-                apiFetch<InventoryItem[]>(`/api/offers/category/${categoryId}/products`),
+                apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`, { token }),
+                apiFetch<InventoryItem[]>(`/api/offers/category/${categoryId}/products`, { token }),
             ]);
             if (subRes.success && subRes.data) setFilteredSubcategories(subRes.data);
             if (prodRes.success && prodRes.data) setFilteredProducts(prodRes.data);
@@ -68,7 +68,7 @@ export default function CreateOffer() {
 
         if (subcategoryId) {
             try {
-                const res = await apiFetch<InventoryItem[]>(`/api/offers/subcategory/${subcategoryId}/products`);
+                const res = await apiFetch<InventoryItem[]>(`/api/offers/subcategory/${subcategoryId}/products`, { token });
                 if (res.success && res.data) setFilteredProducts(res.data);
             } catch {
                 setFilteredProducts([]);

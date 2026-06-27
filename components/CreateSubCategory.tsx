@@ -24,10 +24,10 @@ export default function CreateSubcategory() {
     const fileRef = useRef<File | null>(null);
 
     useEffect(() => {
-        apiFetch<Category[]>('/api/categories/all-categories').then((res) => {
+        apiFetch<Category[]>('/api/categories/all-categories', { token }).then((res) => {
             if (res.success && res.data) setCategories(res.data);
         }).catch(console.error);
-    }, []);
+    }, [token]);
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();

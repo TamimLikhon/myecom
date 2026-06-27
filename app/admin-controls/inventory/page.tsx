@@ -87,7 +87,7 @@ export default function InventoryPage() {
     setFilterSubcategory('');
 
     if (categoryId) {
-      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`);
+      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`, { token });
       if (res.success && res.data) setFilterSubcategoriesList(res.data);
       else setFilterSubcategoriesList([]);
     } else {
@@ -124,7 +124,7 @@ export default function InventoryPage() {
       try {
         const [invRes, catRes] = await Promise.all([
           apiFetch<any[]>('/api/inventory', { token }),
-          apiFetch<Category[]>('/api/categories/all-categories'),
+          apiFetch<Category[]>('/api/categories/all-categories', { token }),
         ]);
         if (invRes.success && invRes.data) setInventory(invRes.data);
         if (catRes.success && catRes.data) setCategories(catRes.data);
@@ -142,7 +142,7 @@ export default function InventoryPage() {
 
   const handleAddCategoryChange = async (categoryId: string) => {
     if (categoryId) {
-      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`);
+      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`, { token });
       if (res.success && res.data) setAddSubcategories(res.data);
       else setAddSubcategories([]);
     } else {
@@ -383,7 +383,7 @@ export default function InventoryPage() {
 
               <div>
                 <span className="text-sm font-semibold text-gray-700 block mb-2">Description</span>
-                <TipTap content={addContent} onChange={setAddContent} description="Full product description" />
+                <TipTap content={addContent} onChange={setAddContent} description="" />
               </div>
 
               <div className="flex justify-end pt-2">

@@ -19,7 +19,23 @@ export async function getAllProducts(req, res) {
       .skip(skip)
       .limit(limit);
 
-    res.status(200).json({ success: true, products });
+    // Shape the data for the frontend
+    const shaped = products.map((p) => {
+      const doc = p.toObject();
+      const hasVariants = doc.hasVariants && doc.variants && doc.variants.length > 0;
+      const variantPrices = hasVariants ? doc.variants.map((v) => v.price || 0) : [];
+      return {
+        ...doc,
+        // `price` = the effective single price (salePrice if available, otherwise basePrice)
+        price: doc.salePrice ?? doc.basePrice ?? 0,
+        isParent: hasVariants,
+        variantCount: hasVariants ? doc.variants.length : 0,
+        variantMinPrice: hasVariants ? Math.min(...variantPrices) : null,
+        variantMaxPrice: hasVariants ? Math.max(...variantPrices) : null,
+      };
+    });
+
+    res.status(200).json({ success: true, products: shaped });
   } catch (error) {
     console.log(error);
     res.status(500).json({ success: false, message: 'Server error' });

@@ -4,7 +4,7 @@ import Loader from '@/components/Loader';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { FiPlus, FiEdit2, FiTrash2, FiTag } from 'react-icons/fi';
+import { FiPlus, FiTag } from 'react-icons/fi';
 import { MdLocalOffer } from 'react-icons/md';
 import CreateOffer from '@/components/CreateOffer';
 import OfferCard from '@/components/OfferCard';
@@ -25,12 +25,13 @@ export default function Offers() {
 	const [offers, setOffers] = useState<Offer[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [isCreating, setIsCreating] = useState(false);
-	const { status } = useSession();
+	const { status, data: session } = useSession();
 
 	const fetchData = async () => {
 		setLoading(true);
 		try {
-			const result = await apiFetch<Offer[]>('/api/offers/all-offers');
+			const token = (session?.user as any)?.expressToken;
+			const result = await apiFetch<Offer[]>('/api/offers/all-offers', { token });
 			if (result.success && result.data) {
 				setOffers(result.data);
 			}
@@ -42,8 +43,10 @@ export default function Offers() {
 	};
 
 	useEffect(() => {
-		fetchData();
-	}, []);
+		if (status === 'authenticated') {
+			fetchData();
+		}
+	}, [status, session]);
 
 	if (loading || status === 'loading') {
 		return <Loader />;

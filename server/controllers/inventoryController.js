@@ -4,21 +4,21 @@ import Joi from 'joi';
 const inventorySchema = Joi.object({
   name: Joi.string().min(2).max(100).required(),
   description: Joi.string().min(3).max(2000).required(),
-  brand: Joi.string(),
+  brand: Joi.string().allow('', null),
   category: Joi.string().required(),
-  subcategory: Joi.string(),
-  specifications: Joi.array().items(Joi.object({ key: Joi.string(), value: Joi.string() })),
+  subcategory: Joi.string().allow('', null),
+  specifications: Joi.array().items(Joi.object({ key: Joi.string().allow(''), value: Joi.string().allow('') })),
   hasVariants: Joi.boolean(),
-  basePrice: Joi.number().min(0),
-  salePrice: Joi.number().min(0),
+  basePrice: Joi.number().min(0).allow(null),
+  salePrice: Joi.number().min(0).allow(null),
   quantity: Joi.number().min(0),
   imageUrl: Joi.string().allow('', null),
   variants: Joi.array().items(
     Joi.object({
       name: Joi.string().required(),
-      attributes: Joi.array().items(Joi.object({ key: Joi.string(), value: Joi.string() })),
+      attributes: Joi.array().items(Joi.object({ key: Joi.string().allow(''), value: Joi.string().allow('') })),
       price: Joi.number().min(0).required(),
-      salePrice: Joi.number().min(0),
+      salePrice: Joi.number().min(0).allow(null),
       quantity: Joi.number().min(0).required(),
       imageUrl: Joi.array().items(Joi.string())
     })
@@ -69,7 +69,10 @@ export const getInventoryBySubCategory = async (req, res) => {
 export const singleInventoryBySlug = async (req, res) => {
   try {
     const { slug } = req.params;
-    const inventory = await Inventory.findOne({ slug }).populate('category').populate('subcategory');
+    // Accept both MongoDB ObjectId and slug in the same route param
+    const isObjectId = /^[a-f\d]{24}$/i.test(slug);
+    const query = isObjectId ? { _id: slug } : { slug };
+    const inventory = await Inventory.findOne(query).populate('category').populate('subcategory');
     if (!inventory) {
       return res.status(404).json({ success: false, message: 'Inventory not found' });
     }
@@ -81,10 +84,20 @@ export const singleInventoryBySlug = async (req, res) => {
 
 export const createInventory = async (req, res) => {
   try {
-    const { error } = inventorySchema.validate(req.body);
+    const { error, value } = inventorySchema.validate(req.body, { stripUnknown: true });
     if (error) return res.status(400).json({ success: false, message: error.details[0].message });
 
-    const data = { ...req.body };
+    // Sanitize: remove price fields that are null/undefined/NaN/negative
+    const data = { ...value };
+    if (data.salePrice == null || isNaN(data.salePrice) || data.salePrice < 0) delete data.salePrice;
+    if (data.basePrice == null || isNaN(data.basePrice) || data.basePrice < 0) delete data.basePrice;
+    if (Array.isArray(data.variants)) {
+      data.variants = data.variants.map((v) => {
+        const variant = { ...v };
+        if (variant.salePrice == null || isNaN(variant.salePrice) || variant.salePrice < 0) delete variant.salePrice;
+        return variant;
+      });
+    }
 
     const newInventory = new Inventory(data);
     await newInventory.save();
@@ -98,12 +111,24 @@ export const createInventory = async (req, res) => {
 export const updateInventory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { error } = inventorySchema.validate(req.body);
+    const { error, value } = inventorySchema.validate(req.body, { stripUnknown: true });
     if (error) return res.status(400).json({ success: false, message: error.details[0].message });
+
+    // Sanitize: remove price fields that are null/undefined/NaN/negative
+    const data = { ...value };
+    if (data.salePrice == null || isNaN(data.salePrice) || data.salePrice < 0) delete data.salePrice;
+    if (data.basePrice == null || isNaN(data.basePrice) || data.basePrice < 0) delete data.basePrice;
+    if (Array.isArray(data.variants)) {
+      data.variants = data.variants.map((v) => {
+        const variant = { ...v };
+        if (variant.salePrice == null || isNaN(variant.salePrice) || variant.salePrice < 0) delete variant.salePrice;
+        return variant;
+      });
+    }
 
     const updatedInventory = await Inventory.findByIdAndUpdate(
       id,
-      { ...req.body },
+      data,
       { new: true, runValidators: true }
     );
     if (!updatedInventory) return res.status(404).json({ success: false, message: 'Inventory not found' });

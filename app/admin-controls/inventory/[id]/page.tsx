@@ -37,17 +37,18 @@ function variantToEntry(v: any): VariantEntry {
   };
 }
 
-async function uploadFile(file: File, folder: string): Promise<string> {
+async function uploadFile(file: File, folder: string, token?: string): Promise<string> {
   const fd = new FormData();
   fd.append('file', file);
   fd.append('folder', folder);
-  const res = await apiFetch<{ url: string }>('/api/upload', { method: 'POST', body: fd });
+  const res = await apiFetch<{ url: string }>('/api/upload', { method: 'POST', body: fd, token });
   if (!res.success) throw new Error(res.message || 'Upload failed');
   return (res as any).url as string;
 }
 
 export default function EditInventoryPage() {
   const { status, data: session } = useSession();
+  const token = (session?.user as any)?.expressToken;
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
@@ -78,8 +79,8 @@ export default function EditInventoryPage() {
     const load = async () => {
       try {
         const [prodRes, catRes] = await Promise.all([
-          apiFetch<any>(`/api/inventory/${id}`),
-          apiFetch<Category[]>('/api/categories/all-categories'),
+          apiFetch<any>(`/api/inventory/${id}`, { token }),
+          apiFetch<Category[]>('/api/categories/all-categories', { token }),
         ]);
         const product = prodRes.data;
         const cats = catRes.data;
@@ -113,7 +114,7 @@ export default function EditInventoryPage() {
 
         const catId = product.category?._id || product.category;
         if (catId) {
-          const subRes = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`);
+          const subRes = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`, { token });
           if (subRes.success && subRes.data) setSubcategories(subRes.data);
         }
       } catch (e: any) {
@@ -123,14 +124,16 @@ export default function EditInventoryPage() {
         setLoading(false);
       }
     };
-    load();
-  }, [id]);
+    if (status === 'authenticated') {
+      load();
+    }
+  }, [id, status, token]);
 
   const handleCategoryChange = async (catId: string) => {
     setCategory(catId);
     setSubcategory('');
     if (catId) {
-      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`);
+      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`, { token });
       if (res.success && res.data) setSubcategories(res.data);
       else setSubcategories([]);
     } else {
@@ -147,13 +150,13 @@ export default function EditInventoryPage() {
       // Single image upload for non-variant product
       let finalImageUrl = imageUrl;
       if (!hasVariants && imageFile) {
-        finalImageUrl = await uploadFile(imageFile, 'inventory');
+        finalImageUrl = await uploadFile(imageFile, 'inventory', token);
       }
 
       // Variant images: each variant gets an array of URLs
       const variantPromises = editVariants.map(async (v) => {
         const uploadedUrls: string[] = await Promise.all(
-          (v.imageFiles || []).map((f) => uploadFile(f, 'inventory'))
+          (v.imageFiles || []).map((f) => uploadFile(f, 'inventory', token))
         );
         const allImages = [...(v.imagePreviews || []), ...uploadedUrls];
         return {
@@ -169,6 +172,7 @@ export default function EditInventoryPage() {
 
       const res = await apiFetch(`/api/inventory/update/${id}`, {
         method: 'PUT',
+        token,
         body: JSON.stringify({
           name: productName,
           brand,
@@ -315,7 +319,7 @@ export default function EditInventoryPage() {
 
           <div>
             <span className="text-sm font-medium text-base-content/80 block mb-2">Description</span>
-            <TipTap content={description} onChange={setDescription} description="Full product description" />
+            <TipTap content={description} onChange={setDescription} description="" />
           </div>
         </div>
       </div>

@@ -26,12 +26,13 @@ export default function Subcategories() {
 	const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [isCreating, setIsCreating] = useState(false);
-	const { status } = useSession();
+	const { status, data: session } = useSession();
 
 	const fetchData = async () => {
 		setLoading(true);
 		try {
-			const result = await apiFetch<Subcategory[]>('/api/subcategories/all-subcategories');
+			const token = (session?.user as any)?.expressToken;
+			const result = await apiFetch<Subcategory[]>('/api/subcategories/all-subcategories', { token });
 			if (result.success && result.data) {
 				setSubcategories(result.data);
 			}
@@ -43,8 +44,10 @@ export default function Subcategories() {
 	};
 
 	useEffect(() => {
-		fetchData();
-	}, []);
+		if (status === 'authenticated') {
+			fetchData();
+		}
+	}, [status, session]);
 
 	if (loading || status === 'loading') {
 		return <Loader />;

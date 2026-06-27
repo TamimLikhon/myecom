@@ -25,7 +25,8 @@ export default function Categories() {
 
 	const fetchCategories = async () => {
 		setLoading(true);
-			const result = await apiFetch<Category[]>('/api/categories/all-categories');
+		const token = (session?.user as any)?.expressToken;
+		const result = await apiFetch<Category[]>('/api/categories/all-categories', { token });
 			setLoading(false);
 			try{
 				if(result.success && result.data){
@@ -39,8 +40,10 @@ export default function Categories() {
 	};
 
 	useEffect(() => {
-		fetchCategories();
-	}, []);
+		if (status === 'authenticated') {
+			fetchCategories();
+		}
+	}, [status, session]);
 
 	if (status === 'loading') {
 		return <Loader />;

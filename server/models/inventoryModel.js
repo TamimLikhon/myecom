@@ -33,14 +33,13 @@ const inventorySchema = new Schema(
   { timestamps: true }
 );
 
-inventorySchema.pre('save', function (next) {
+inventorySchema.pre('save', async function () {
   if (this.isModified('name')) {
     this.slug = this.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
   }
-  next();
 });
 
 export default model('Inventory', inventorySchema);

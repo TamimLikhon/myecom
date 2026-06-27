@@ -1,16 +1,23 @@
 import ProductDetailClient from '@/components/ProductDetailClient';
 
+interface Attribute {
+  key: string;
+  value: string;
+}
+
 interface Variant {
   _id: string;
+  name?: string;
   price: number;
+  salePrice?: number;
   quantity: number;
-  imageUrl: string;
-  variationAttributes: Record<string, string>;
+  imageUrl: string[];
+  attributes?: Attribute[];
   activeOffer?: { discountPercentage: number };
 }
 
 interface Specification {
-  name: string;
+  key: string;
   value: string;
 }
 
@@ -18,15 +25,15 @@ interface ProductParent {
   _id: string;
   name: string;
   description: string;
-  shortDescription: string;
-  price: number;
+  brand?: string;
+  price?: number;
+  basePrice?: number;
+  salePrice?: number;
   category: { name: string };
+  subcategory?: { name: string };
   imageUrl: string;
-  isParent: boolean;
+  hasVariants: boolean;
   specifications: Specification[];
-  colorImages?: { color: string; urls: string[] }[];
-  storages?: string[];
-  regions?: string[];
   activeOffer?: {
     offerName: string;
     discountPercentage: number;
@@ -43,8 +50,8 @@ interface ProductData {
 const fetchProduct = async (slug: string): Promise<ProductData | null> => {
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/inventory/${slug}`,
-      { cache: 'no-store' }//3600
+      `${process.env.NEXT_PUBLIC_API_URL}/api/products/slug/${slug}`,
+      { cache: 'no-store' }
     );
     if (res.ok) {
       const json = await res.json();
@@ -53,14 +60,12 @@ const fetchProduct = async (slug: string): Promise<ProductData | null> => {
 
       const variants: Variant[] = (product.variants || []).map((v: any, i: number) => ({
         _id: v._id || `variant-${i}`,
+        name: v.name,
         price: v.price || 0,
+        salePrice: v.salePrice,
         quantity: v.quantity || 0,
-        imageUrl: v.imageUrl || product.imageUrl,
-        variationAttributes: {
-          ...(v.name ? { Name: v.name } : {}),
-          ...(v.color ? { Color: v.color } : {}),
-          ...(v.storage ? { Storage: v.storage } : {}),
-        },
+        imageUrl: Array.isArray(v.imageUrl) ? v.imageUrl : (v.imageUrl ? [v.imageUrl] : (product.imageUrl ? [product.imageUrl] : [])),
+        attributes: v.attributes || [],
         activeOffer: product.activeOffer,
       }));
 
@@ -68,11 +73,14 @@ const fetchProduct = async (slug: string): Promise<ProductData | null> => {
         _id: product._id,
         name: product.name,
         description: product.description || '',
-        shortDescription: '',
-        price: product.price || 0,
+        brand: product.brand,
+        price: product.price,
+        basePrice: product.basePrice,
+        salePrice: product.salePrice,
         category: product.category || { name: '' },
+        subcategory: product.subcategory,
         imageUrl: product.imageUrl || '',
-        isParent: !!product.variantstatus,
+        hasVariants: product.hasVariants || false,
         specifications: product.specifications || [],
         activeOffer: product.activeOffer,
       };
