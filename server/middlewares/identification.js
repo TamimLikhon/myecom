@@ -3,9 +3,6 @@ import { getJwtSecret } from '../utils/jwtSecret.js';
 
 export function identifier(req, res, next) {
 	let token;
-
-	// Always check Authorization header first (used by apiFetch from browser clients)
-	// Fall back to cookie for cookie-based sessions
 	if (req.headers.authorization) {
 		token = req.headers.authorization;
 	} else if (req.headers.client === 'not-browser') {

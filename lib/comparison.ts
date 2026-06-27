@@ -46,6 +46,7 @@ export interface BaseVariant {
   specDefiningValues: Record<string, string>;
   representativeVariantId?: string;
   representativeVariantName?: string;
+  specifications?: { key: string; value: string }[];
 }
 
 function attrsToRecord(attrs: RawAttribute[] | undefined): Record<string, string> {
@@ -114,6 +115,7 @@ export function resolveBaseVariants(
         totalQuantity: product.quantity ?? 0,
         cosmeticValues: {},
         specDefiningValues: {},
+        specifications: product.specifications,
       },
     ];
   }
@@ -158,6 +160,7 @@ export function resolveBaseVariants(
       specDefiningValues,
       representativeVariantId: rep._id,
       representativeVariantName: rep.name,
+      specifications: product?.specifications,
     });
   }
 

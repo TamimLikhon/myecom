@@ -108,12 +108,12 @@ export default function InventoryPage() {
   const [viewMode, setViewMode] = useState<'all' | 'categorized'>('all');
 
   const fetchInventoryWithFilters = useCallback(
-    async (categoryId: string, subcategoryId: string, vMode: 'all' | 'categorized') => {
+    async (categoryId: string, subcategoryId: string, vMode: 'all' | 'categorized', tokenParam?: string) => {
       let endpoint = '/api/inventory';
       if (subcategoryId) endpoint = `/api/inventory/subcategory/${subcategoryId}`;
       else if (categoryId) endpoint = `/api/inventory/category/${categoryId}`;
       else if (vMode === 'categorized') endpoint = '/api/inventory/categorized';
-      const res = await apiFetch<InventoryItem[]>(endpoint);
+      const res = await apiFetch<InventoryItem[]>(endpoint, { token: tokenParam });
       return res.success && res.data ? res.data : [];
     },
     []
@@ -121,25 +121,25 @@ export default function InventoryPage() {
 
   const refreshInventory = useCallback(async () => {
     try {
-      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, viewMode);
+      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, viewMode, token);
       setInventory(data);
     } catch (e) {
       console.error(e);
     }
-  }, [filterCategory, filterSubcategory, viewMode, fetchInventoryWithFilters]);
+  }, [filterCategory, filterSubcategory, viewMode, fetchInventoryWithFilters, token]);
 
   const handleFilterCategoryChange = async (categoryId: string) => {
     setFilterCategory(categoryId);
     setFilterSubcategory('');
     if (categoryId) {
-      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`);
+      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`, { token });
       if (res.success && res.data) setFilterSubcategoriesList(res.data);
       else setFilterSubcategoriesList([]);
     } else {
       setFilterSubcategoriesList([]);
     }
     try {
-      const data = await fetchInventoryWithFilters(categoryId, '', viewMode);
+      const data = await fetchInventoryWithFilters(categoryId, '', viewMode, token);
       setInventory(data);
     } catch (e) {
       console.error(e);
@@ -149,7 +149,7 @@ export default function InventoryPage() {
   const handleFilterSubcategoryChange = async (subcategoryId: string) => {
     setFilterSubcategory(subcategoryId);
     try {
-      const data = await fetchInventoryWithFilters(filterCategory, subcategoryId, viewMode);
+      const data = await fetchInventoryWithFilters(filterCategory, subcategoryId, viewMode, token);
       setInventory(data);
     } catch (e) {
       console.error(e);
@@ -159,7 +159,7 @@ export default function InventoryPage() {
   const handleViewModeChange = async (mode: 'all' | 'categorized') => {
     setViewMode(mode);
     try {
-      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, mode);
+      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, mode, token);
       setInventory(data);
     } catch (e) {
       console.error(e);
@@ -273,13 +273,13 @@ export default function InventoryPage() {
   };
 
   useEffect(() => {
-    if (status !== 'authenticated') return;
+    if (status !== 'authenticated' || !token) return;
     const fetchData = async () => {
       setLoading(true);
       try {
         const [invRes, catRes] = await Promise.all([
-          apiFetch<InventoryItem[]>('/api/inventory'),
-          apiFetch<Category[]>('/api/categories/all-categories'),
+          apiFetch<InventoryItem[]>('/api/inventory', { token }),
+          apiFetch<Category[]>('/api/categories/all-categories', { token }),
         ]);
         if (invRes.success && invRes.data) setInventory(invRes.data);
         if (catRes.success && catRes.data) setCategories(catRes.data);
@@ -290,7 +290,7 @@ export default function InventoryPage() {
       }
     };
     void fetchData();
-  }, [status]);
+  }, [status, token]);
 
   const stats = useMemo(() => {
     const totalQty = inventory.reduce(

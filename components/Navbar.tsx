@@ -3,9 +3,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { FaBars, FaBook, FaChartLine, FaEye, FaHome } from 'react-icons/fa';
-import { BiSolidCategory } from 'react-icons/bi';
 import { CgProfile } from 'react-icons/cg';
 import { useSession } from 'next-auth/react';
+import { BiGitCompare } from 'react-icons/bi';
 
 export default function Navbar() {
 	const pathname = usePathname();
@@ -56,6 +56,16 @@ export default function Navbar() {
 								} flex items-center`}>
 								<FaEye className='mr-1' />
 								Offers
+							</Link>
+						</li>
+						<li>
+								<Link
+								href={'/compare'}
+								className={`${
+									pathname === '/compare' && 'bg-primary'
+								} flex items-center`}>
+								<BiGitCompare className='mr-1' />
+								Compare
 							</Link>
 						</li>
 						<li>
@@ -159,11 +169,11 @@ export default function Navbar() {
 								className='cursor-pointer hover:bg-base-100 h-10 flex items-center p-3 rounded-md'>
 								<span
 									className={`w-full text-lg flex items-center ${
-										pathname === '/categorized' && 'text-primary'
+										pathname === '/compare' && 'text-primary'
 									}`}
-									onClick={() => router.push('/categorized')}>
-									<BiSolidCategory className='mr-2' />
-									Categorized
+									onClick={() => router.push('/compare')}>
+									<BiGitCompare className='mr-2' />
+									Compare
 								</span>
 							</label>
 						</p>

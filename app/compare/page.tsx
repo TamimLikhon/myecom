@@ -31,8 +31,10 @@ export default function ComparePage() {
     const load = async () => {
       try {
         setLoading(true);
-        const listRes = await apiFetch<{ productIds: string[] }>('/api/compare', { token });
-        const productIds = listRes.data?.productIds || [];
+        const listRes = await apiFetch<{ productIds: (string | { _id: string })[] }>('/api/compare', { token });
+        const rawIds = listRes.data?.productIds || [];
+        // productIds may be populated objects from the backend — extract string _id
+        const productIds = rawIds.map((id) => (typeof id === 'string' ? id : id._id));
         if (productIds.length === 0) {
           if (!cancelled) {
             setItems([]);

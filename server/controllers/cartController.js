@@ -63,15 +63,11 @@ export async function getCart(req, res) {
         (v) => v._id && v._id.toString() === variantId
       );
       const variantImage = variant?.imageUrl || product.imageUrl;
-      const variantName = variant?.name || product.name;
-      const variantPrice = variant?.salePrice ?? variant?.price;
       return {
         ...item.toObject(),
         productId: {
           ...product,
           imageUrl: variantImage,
-          name: variantName,
-          price: variantPrice,
         },
       };
     });

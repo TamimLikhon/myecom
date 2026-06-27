@@ -37,8 +37,17 @@ export default function ComparisonTable({ items }: ComparisonTableProps) {
     new Set(items.flatMap((it) => Object.keys(it.specDefiningValues)))
   );
 
+  // Product-level specifications (like "Main Camera", "Battery", etc.)
+  const productSpecKeys = Array.from(
+    new Set(
+      items.flatMap((it) => (it.specifications || []).map((s) => s.key))
+    )
+  );
+
   const rowHasDiff = (key: string) =>
     new Set(items.map((it) => it.specDefiningValues[key] ?? '—')).size > 1;
+
+  const itemKey = (it: BaseVariant) => it.representativeVariantId || it.productId || Math.random().toString(36).slice(2);
 
   return (
     <div className="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
@@ -49,7 +58,7 @@ export default function ComparisonTable({ items }: ComparisonTableProps) {
               Product
             </th>
             {items.map((it) => (
-              <th key={it.productId + (it.representativeVariantId || '')} className="text-center px-4 py-4 align-top">
+              <th key={itemKey(it)} className="text-center px-4 py-4 align-top">
                 <Link
                   href={it.productSlug ? `/products/${it.productSlug}` : '#'}
                   className="block hover:text-primary transition-colors"
@@ -84,7 +93,7 @@ export default function ComparisonTable({ items }: ComparisonTableProps) {
           <tr className="border-t border-base-content/10">
             <td className="px-4 py-3 text-sm font-semibold text-base-content/80">Price</td>
             {items.map((it) => (
-              <td key={`price-${it.productId}`} className="px-4 py-3 text-center">
+              <td key={`price-${itemKey(it)}`} className="px-4 py-3 text-center">
                 {it.inStock ? (
                   <div className="flex items-center justify-center gap-2">
                     {it.salePrice ? (
@@ -109,34 +118,84 @@ export default function ComparisonTable({ items }: ComparisonTableProps) {
             ))}
           </tr>
 
-          {/* Spec rows */}
-          {specKeys.map((key) => {
-            const hasDiff = rowHasDiff(key);
-            return (
-              <tr key={key} className="border-t border-base-content/10">
-                <td
-                  className={`px-4 py-3 text-sm font-semibold text-base-content/80 ${
-                    hasDiff ? 'border-l-4 border-warning bg-warning/5' : ''
-                  }`}
-                >
-                  <span className="capitalize">{key}</span>
-                  {hasDiff && (
-                    <span className="badge badge-warning badge-xs ml-2 align-middle">diff</span>
-                  )}
+          {/* Product-level specifications (e.g. Main Camera, Battery, etc.) */}
+          {productSpecKeys.length > 0 && (
+            <>
+              <tr className="border-t-2 border-base-content/10 bg-base-200/30">
+                <td colSpan={items.length + 1} className="px-4 py-2 text-xs font-semibold text-base-content/60 uppercase tracking-wider">
+                  Specifications
                 </td>
-                {items.map((it) => (
-                  <td
-                    key={`${key}-${it.productId}`}
-                    className={`px-4 py-3 text-center text-sm ${
-                      hasDiff ? 'border-l-4 border-warning bg-warning/5' : ''
-                    }`}
-                  >
-                    {it.specDefiningValues[key] ?? '—'}
-                  </td>
-                ))}
               </tr>
-            );
-          })}
+              {productSpecKeys.map((key) => {
+                const values = items.map((it) =>
+                  (it.specifications || []).find((s) => s.key === key)?.value || '—'
+                );
+                const hasDiff = new Set(values).size > 1;
+                return (
+                  <tr key={`spec-${key}`} className="border-t border-base-content/10">
+                    <td
+                      className={`px-4 py-3 text-sm font-semibold text-base-content/80 ${
+                        hasDiff ? 'border-l-4 border-warning bg-warning/5' : ''
+                      }`}
+                    >
+                      <span className="capitalize">{key}</span>
+                      {hasDiff && (
+                        <span className="badge badge-warning badge-xs ml-2 align-middle">diff</span>
+                      )}
+                    </td>
+                    {items.map((it) => (
+                      <td
+                        key={`spec-${key}-${itemKey(it)}`}
+                        className={`px-4 py-3 text-center text-sm ${
+                          hasDiff ? 'border-l-4 border-warning bg-warning/5' : ''
+                        }`}
+                      >
+                        {values[items.indexOf(it)]}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </>
+          )}
+
+          {/* Variant-level spec-defining attributes (storage, etc.) */}
+          {specKeys.length > 0 && (
+            <>
+              <tr className="border-t-2 border-base-content/10 bg-base-200/30">
+                <td colSpan={items.length + 1} className="px-4 py-2 text-xs font-semibold text-base-content/60 uppercase tracking-wider">
+                  Variant Details
+                </td>
+              </tr>
+              {specKeys.map((key) => {
+                const hasDiff = rowHasDiff(key);
+                return (
+                  <tr key={key} className="border-t border-base-content/10">
+                    <td
+                      className={`px-4 py-3 text-sm font-semibold text-base-content/80 ${
+                        hasDiff ? 'border-l-4 border-warning bg-warning/5' : ''
+                      }`}
+                    >
+                      <span className="capitalize">{key}</span>
+                      {hasDiff && (
+                        <span className="badge badge-warning badge-xs ml-2 align-middle">diff</span>
+                      )}
+                    </td>
+                    {items.map((it) => (
+                      <td
+                        key={`${key}-${itemKey(it)}`}
+                        className={`px-4 py-3 text-center text-sm ${
+                          hasDiff ? 'border-l-4 border-warning bg-warning/5' : ''
+                        }`}
+                      >
+                        {it.specDefiningValues[key] ?? '—'}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </>
+          )}
 
           {/* Cosmetic variants summary */}
           {items.some((it) => Object.keys(it.cosmeticValues).length > 0) && (
@@ -145,7 +204,7 @@ export default function ComparisonTable({ items }: ComparisonTableProps) {
               {items.map((it) => {
                 const cosmeticCount = Object.keys(it.cosmeticValues).length;
                 return (
-                  <td key={`cosmetic-${it.productId}`} className="px-4 py-2 text-center text-xs text-base-content/60">
+                  <td key={`cosmetic-${itemKey(it)}`} className="px-4 py-2 text-center text-xs text-base-content/60">
                     {cosmeticCount > 0
                       ? `${it.totalQuantity} in stock across ${cosmeticCount} cosmetic option${
                           cosmeticCount === 1 ? '' : 's'
