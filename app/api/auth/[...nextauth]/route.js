@@ -46,6 +46,8 @@ export const authOptions = {
 						user.role = data.data.role;
 						// Store email from DB so jwt() can re-sign tokens
 						user.email = data.data.email;
+						// Capture the backend-issued JWT — reuse it instead of re-signing
+						user.backendToken = data.token;
 						return user;
 					}
 				} catch (error) {
@@ -60,21 +62,27 @@ export const authOptions = {
 				token.mongoId = user.mongoId;
 				token.role = user.role;
 				token.email = user.email;
+				// Store the backend-issued token (much cheaper than re-signing)
+				if (user.backendToken) {
+					token.expressToken = user.backendToken;
+				}
 			}
 
-			// Re-sign a fresh Express JWT on every jwt() call.
-			// This prevents the expressToken from going stale / expiring
-			// while the user is still authenticated via NextAuth.
-			if (token.mongoId && token.email) {
-				token.expressToken = jwt.sign(
-					{
-						userId: token.mongoId,
-						email: token.email,
-						role: token.role,
-					},
-					process.env.JWT_SECRET,
-					{ expiresIn: '8h' }
-				);
+			// Only re-sign when token is within 1 hour of expiry
+			if (token.expressToken && token.mongoId && token.email) {
+				const decoded = jwt.decode(token.expressToken);
+				const oneHourFromNow = Math.floor(Date.now() / 1000) + 3600;
+				if (!decoded?.exp || decoded.exp < oneHourFromNow) {
+					token.expressToken = jwt.sign(
+						{
+							userId: token.mongoId,
+							email: token.email,
+							role: token.role,
+						},
+						process.env.JWT_SECRET,
+						{ expiresIn: '8h' }
+					);
+				}
 			}
 
 			return token;

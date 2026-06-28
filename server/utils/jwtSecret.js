@@ -1,3 +1,3 @@
 export function getJwtSecret() {
-	return process.env.TOKEN_SECRET;
+	return process.env.JWT_SECRET;
 }
