@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -110,34 +110,12 @@ export default function InventoryPage() {
   const [filterSubcategory, setFilterSubcategory] = useState<string>('');
   const [filterSubcategoriesList, setFilterSubcategoriesList] = useState<Subcategory[]>([]);
   const [viewMode, setViewMode] = useState<'all' | 'categorized'>('all');
-
-  const fetchInventoryWithFilters = useCallback(
-    async (categoryId: string, subcategoryId: string, vMode: 'all' | 'categorized', tokenParam?: string) => {
-      let endpoint = '/api/inventory';
-      if (subcategoryId) endpoint = `/api/inventory/subcategory/${subcategoryId}`;
-      else if (categoryId) endpoint = `/api/inventory/category/${categoryId}`;
-      else if (vMode === 'categorized') endpoint = '/api/inventory/categorized';
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${endpoint}`, {
-        headers: { Authorization: `Bearer ${tokenParam}` },
-      });
-      const data = await res.json();
-      return data.success && data.data ? data.data : [];
-    },
-    []
-  );
-
-  const refreshInventory = useCallback(async () => {
-    try {
-      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, viewMode, token);
-      setInventory(data);
-    } catch (e) {
-      console.error(e);
-    }
-  }, [filterCategory, filterSubcategory, viewMode, fetchInventoryWithFilters, token]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const handleFilterCategoryChange = async (categoryId: string) => {
     setFilterCategory(categoryId);
     setFilterSubcategory('');
+
     if (categoryId) {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${categoryId}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -148,32 +126,14 @@ export default function InventoryPage() {
     } else {
       setFilterSubcategoriesList([]);
     }
-    try {
-      const data = await fetchInventoryWithFilters(categoryId, '', viewMode, token);
-      setInventory(data);
-    } catch (e) {
-      console.error(e);
-    }
   };
 
-  const handleFilterSubcategoryChange = async (subcategoryId: string) => {
+  const handleFilterSubcategoryChange = (subcategoryId: string) => {
     setFilterSubcategory(subcategoryId);
-    try {
-      const data = await fetchInventoryWithFilters(filterCategory, subcategoryId, viewMode, token);
-      setInventory(data);
-    } catch (e) {
-      console.error(e);
-    }
   };
 
-  const handleViewModeChange = async (mode: 'all' | 'categorized') => {
+  const handleViewModeChange = (mode: 'all' | 'categorized') => {
     setViewMode(mode);
-    try {
-      const data = await fetchInventoryWithFilters(filterCategory, filterSubcategory, mode, token);
-      setInventory(data);
-    } catch (e) {
-      console.error(e);
-    }
   };
 
   const toggleVariants = (productId: string) => {
@@ -279,7 +239,7 @@ export default function InventoryPage() {
         setVariantRows([]);
         setShowForm(false);
         show({ type: 'success', message: 'Product added!' });
-        await refreshInventory();
+        setReloadKey((prev) => prev + 1);
       } else {
         show({ type: 'error', message: data.message || 'Create failed' });
       }
@@ -292,14 +252,28 @@ export default function InventoryPage() {
 
   useEffect(() => {
     if (status !== 'authenticated' || !token) return;
+
     const fetchData = async () => {
       setLoading(true);
+
       try {
+        let endpoint = '/api/inventory';
+
+        if (filterSubcategory) {
+          endpoint = `/api/inventory/subcategory/${filterSubcategory}`;
+        } else if (filterCategory) {
+          endpoint = `/api/inventory/category/${filterCategory}`;
+        } else if (viewMode === 'categorized') {
+          endpoint = '/api/inventory/categorized';
+        }
+
         const [invRes, catRes] = await Promise.all([
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}${endpoint}`, { headers: { Authorization: `Bearer ${token}` } }),
           fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
+
         const [invData, catData] = await Promise.all([invRes.json(), catRes.json()]);
+
         if (invData.success && invData.data) setInventory(invData.data);
         if (catData.success && catData.data) setCategories(catData.data);
       } catch (error) {
@@ -308,8 +282,9 @@ export default function InventoryPage() {
         setLoading(false);
       }
     };
-    void fetchData();
-  }, [status, token]);
+
+    fetchData();
+  }, [status, token, filterCategory, filterSubcategory, viewMode, reloadKey]);
 
   const stats = useMemo(() => {
     const totalQty = inventory.reduce(
@@ -499,14 +474,14 @@ export default function InventoryPage() {
           <button
             type='button'
             className={`px-4 py-2 text-sm font-semibold transition-colors ${viewMode === 'all' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
-            onClick={() => void handleViewModeChange('all')}
+            onClick={() => handleViewModeChange('all')}
           >
             All
           </button>
           <button
             type='button'
             className={`px-4 py-2 text-sm font-semibold transition-colors border-l border-gray-200 ${viewMode === 'categorized' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
-            onClick={() => void handleViewModeChange('categorized')}
+            onClick={() => handleViewModeChange('categorized')}
           >
             By Category
           </button>
@@ -515,7 +490,7 @@ export default function InventoryPage() {
         <select
           className={selectClasses + ' md:w-auto'}
           value={filterCategory}
-          onChange={(e) => void handleFilterCategoryChange(e.target.value)}
+          onChange={(e) => handleFilterCategoryChange(e.target.value)}
         >
           <option value=''>All Categories</option>
           {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
@@ -524,7 +499,7 @@ export default function InventoryPage() {
         <select
           className={selectClasses + ' md:w-auto disabled:opacity-50 disabled:cursor-not-allowed'}
           value={filterSubcategory}
-          onChange={(e) => void handleFilterSubcategoryChange(e.target.value)}
+          onChange={(e) => handleFilterSubcategoryChange(e.target.value)}
           disabled={filterSubcategoriesList.length === 0}
         >
           <option value=''>All Subcategories</option>

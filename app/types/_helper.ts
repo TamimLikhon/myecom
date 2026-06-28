@@ -1,6 +1,35 @@
 import type { FormState } from './_types';
 import type { VariantEntry } from '@/components/VariantEditor';
 
+interface PopulatedRef {
+  _id?: string;
+}
+
+interface VariantSource {
+  _id?: string;
+  name?: string;
+  attributes?: { key: string; value: string }[];
+  price?: number;
+  salePrice?: number;
+  quantity?: number;
+  imageUrl?: string | string[];
+}
+
+interface InventoryFormSource {
+  name?: string;
+  brand?: string;
+  description?: string;
+  basePrice?: number;
+  salePrice?: number;
+  quantity?: number;
+  category?: string | PopulatedRef;
+  subcategory?: string | PopulatedRef;
+  imageUrl?: string | string[];
+  hasVariants?: boolean;
+  specifications?: { key: string; value: string }[];
+  variants?: VariantSource[];
+}
+
 export async function uploadFile(file: File, folder: string, token?: string): Promise<string> {
   const fd = new FormData();
   fd.append('file', file);
@@ -13,7 +42,7 @@ export async function uploadFile(file: File, folder: string, token?: string): Pr
   return (data.data as { url: string }).url;
 }
 
-export function toVariantEntry(v: any): VariantEntry {
+export function toVariantEntry(v: VariantSource): VariantEntry {
   const preview = typeof v.imageUrl === 'string' ? v.imageUrl : (v.imageUrl?.[0] ?? '');
   return {
     id:           v._id || crypto.randomUUID(),
@@ -27,37 +56,24 @@ export function toVariantEntry(v: any): VariantEntry {
   };
 }
 
-export function initForm(p: any): FormState {
+export function initForm(p: InventoryFormSource): FormState {
   const catId = typeof p.category    === 'string' ? p.category    : (p.category?._id    ?? '');
   const subId = typeof p.subcategory === 'string' ? p.subcategory : (p.subcategory?._id ?? '');
   const img   = typeof p.imageUrl    === 'string' ? p.imageUrl    : '';
   return {
-  name: p.name ?? '',
-  brand: p.brand ?? '',
-  description: p.description ?? '',
-  basePrice: p.basePrice ?? 0,
-  salePrice: p.salePrice,
-  quantity: p.quantity ?? 0,
-  category: catId,
-  subcategory: subId,
-  imageUrl: img,
-  imagePreview: img || null,
-  hasVariants: p.hasVariants ?? false,
-  specifications: Array.isArray(p.specifications) ? p.specifications : [],
-  variants: Array.isArray(p.variants) ? p.variants.map(toVariantEntry) : [],
-  name: '',
-  brand: '',
-  description: '',
-  basePrice: 0,
-  salePrice: undefined,
-  quantity: 0,
-  category: '',
-  subcategory: '',
-  imageUrl: '',
-  imageFile: null,
-  imagePreview: null,
-  hasVariants: false,
-  specifications: [],
-  variants: []
-};
+    name: p.name ?? '',
+    brand: p.brand ?? '',
+    description: p.description ?? '',
+    basePrice: p.basePrice ?? 0,
+    salePrice: p.salePrice,
+    quantity: p.quantity ?? 0,
+    category: catId,
+    subcategory: subId,
+    imageUrl: img,
+    imageFile: null,
+    imagePreview: img || null,
+    hasVariants: p.hasVariants ?? false,
+    specifications: Array.isArray(p.specifications) ? p.specifications : [],
+    variants: Array.isArray(p.variants) ? p.variants.map(toVariantEntry) : [],
+  };
 }

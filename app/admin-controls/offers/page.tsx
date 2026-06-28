@@ -1,8 +1,7 @@
 'use client';
 
 import Loader from '@/components/Loader';
-import { useSession } from 'next-auth/react';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { FiPlus, FiTag } from 'react-icons/fi';
 import { MdLocalOffer } from 'react-icons/md';
 import CreateOffer from '@/components/CreateOffer';
@@ -20,26 +19,33 @@ interface Offer {
 }
 
 export default function OffersPage() {
-  const { status } = useSession();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/all-offers`);
-    const data = await result.json();
-    if (data.success && data.data) setOffers(data.data);
-    setLoading(false);
-  }, []);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (status === 'authenticated') {
-      queueMicrotask(() => void fetchData());
-    }
-  }, [status, fetchData]);
+    const fetchOffers = async () => {
+      setLoading(true);
 
-  if (status === 'loading') {
+      try {
+        const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/all-offers`);
+        const data = await result.json();
+
+        if (data.success && data.data) {
+          setOffers(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch offers:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOffers();
+  }, [reloadKey]);
+
+  if (loading ) {
     return <Loader label='Loading offers…' />;
   }
 
@@ -68,7 +74,7 @@ export default function OffersPage() {
       </div>
 
       {creating ? (
-        <CreateOffer onCreated={() => { void fetchData(); setCreating(false); }} />
+        <CreateOffer onCreated={() => { setReloadKey((prev) => prev + 1); setCreating(false); }} />
       ) : offers.length === 0 ? (
         <div className='flex flex-col items-center justify-center py-24 gap-4 bg-gray-50 border border-dashed border-gray-200 rounded-2xl'>
           <div className='flex items-center justify-center w-20 h-20 rounded-full bg-white shadow-sm'>

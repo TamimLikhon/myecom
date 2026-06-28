@@ -3,10 +3,10 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { redirect } from 'next/navigation';
 import MsgShower from '@/components/MsgShower';
 import EditForm from '@/components/InvEditForm';
-import type { Category, Subcategory } from '../../../types/_types';
+import type { Subcategory } from '../../../types/_types';
 
 interface PageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function EditInventoryPage({ params }: PageProps) {
@@ -15,7 +15,7 @@ export default async function EditInventoryPage({ params }: PageProps) {
   if (!session) redirect('/login');
   if (session.user?.role !== 'admin') return <MsgShower msg='You are not admin!' />;
 
-  const { id } = params;
+  const { id } = await params;
   const token = session.user?.expressToken;
   const headers = { Authorization: `Bearer ${token}` };
   const api = process.env.NEXT_PUBLIC_API_URL;

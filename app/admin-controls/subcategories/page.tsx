@@ -1,8 +1,7 @@
 'use client';
 
 import Loader from '@/components/Loader';
-import { useSession } from 'next-auth/react';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { FiPlus, FiGrid } from 'react-icons/fi';
 import { MdSubdirectoryArrowRight } from 'react-icons/md';
 import CreateSubCategory from '@/components/CreateSubCategory';
@@ -17,26 +16,33 @@ interface Subcategory {
 }
 
 export default function SubcategoriesPage() {
-  const { status } = useSession();
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/all-subcategories`);
-    const data = await result.json();
-    if (data.success && data.data) setSubcategories(data.data);
-    setLoading(false);
-  }, []);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (status === 'authenticated') {
-      queueMicrotask(() => void fetchData());
-    }
-  }, [status, fetchData]);
+    const fetchSubcategories = async () => {
+      setLoading(true);
 
-  if (status === 'loading' || (loading && subcategories.length === 0)) {
+      try {
+        const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/all-subcategories`);
+        const data = await result.json();
+
+        if (data.success && data.data) {
+          setSubcategories(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch subcategories:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSubcategories();
+  }, [reloadKey]);
+
+  if (loading ) {
     return <Loader label='Loading subcategories…' />;
   }
 
@@ -65,7 +71,7 @@ export default function SubcategoriesPage() {
       </div>
 
       {creating ? (
-        <CreateSubCategory onCreated={() => { void fetchData(); setCreating(false); }} />
+        <CreateSubCategory onCreated={() => { setReloadKey((prev) => prev + 1); setCreating(false); }} />
       ) : subcategories.length === 0 ? (
         <div className='flex flex-col items-center justify-center py-24 gap-4 bg-gray-50 border border-dashed border-gray-200 rounded-2xl'>
           <div className='flex items-center justify-center w-20 h-20 rounded-full bg-white shadow-sm'>

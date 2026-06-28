@@ -62,7 +62,10 @@ export default function CreateCategory({ onCreated }: Props) {
       const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/create-category`, {
         method: 'POST',
         body: JSON.stringify({ name, description, imageUrl }),
-        headers: { 'Authorization': `Bearer ${token}` },
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
       });
 
       const resultData = await result.json();

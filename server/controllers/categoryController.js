@@ -54,7 +54,7 @@ export async function createCategory(req, res) {
 }
 
 export async function updateCategory(req, res) {
-	const { name, description, imageUrl } = req.body;
+	const { name, description, imageUrl } = req.body ?? {};
 	try {
 		const { error } = categoryUpdateSchema.validate({ name, description, imageUrl });
 		if (error) {

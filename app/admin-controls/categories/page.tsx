@@ -3,7 +3,7 @@
 import CategoryCard from '@/components/CategoryCard';
 import Loader from '@/components/Loader';
 import CreateCategory from '@/components/CreateCategory';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FiPlus, FiGrid } from 'react-icons/fi';
 import { MdCategory } from 'react-icons/md';
 
@@ -18,26 +18,31 @@ export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const fetchCategories = async () => {
-    try {
+  useEffect(() => {
+    const fetchCategories = async () => {
       setLoading(true);
 
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`
-      );
+      try {
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`
+        );
 
-      const data = await res.json();
+        const data = await res.json();
 
-      if (data.success) {
-        setCategories(data.data);
+        if (data.success) {
+          setCategories(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch categories:', error);
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error('Failed to fetch categories:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    fetchCategories();
+  }, [reloadKey]);
 
   if (loading) return <Loader label="Loading categories..." />;
 
@@ -74,7 +79,7 @@ export default function CategoriesPage() {
       {creating ? (
         <CreateCategory
           onCreated={() => {
-            void fetchCategories();
+            setReloadKey(prev => prev + 1);
             setCreating(false);
           }}
         />

@@ -14,6 +14,12 @@ interface Category {
   name: string;
 }
 
+interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  message?: string;
+}
+
 interface Props {
   onCreated?: () => void;
 }
@@ -32,12 +38,24 @@ export default function CreateSubCategory({ onCreated }: Props) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, {
-      headers: { 'Authorization': `Bearer ${token}` },
-    })
-      .then((res) => res.json())
-      .then((data) => setCategories(data))
-      .catch(() => undefined);
+    const fetchCategories = async () => {
+      try {
+        const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const resultData = (await result.json()) as ApiResponse<Category[]>;
+
+        if (resultData.success && Array.isArray(resultData.data)) {
+          setCategories(resultData.data);
+        } else {
+          setCategories([]);
+        }
+      } catch {
+        setCategories([]);
+      }
+    };
+
+    void fetchCategories();
   }, [token]);
 
   const reset = () => {
@@ -65,29 +83,34 @@ export default function CreateSubCategory({ onCreated }: Props) {
       const uploadResult = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload`, {
         method: 'POST',
         body: uploadFormData,
+        headers: { 'Authorization': `Bearer ${token}` },
       });
 
-      if (!uploadResult.ok) {
-        show({ type: 'error', message: 'Upload failed' });
+      const uploadResultData = (await uploadResult.json()) as ApiResponse<{ url: string }>;
+      if (!uploadResultData.success || !uploadResultData.data) {
+        show({ type: 'error', message: uploadResultData.message || 'Upload failed' });
         setSubmitting(false);
         return;
       }
 
-      const uploadData = (await uploadResult.json()) as { url: string };
-      const imageUrl = uploadData.url;
+      const imageUrl = uploadResultData.data.url;
 
       const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/create-subcategory`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ categoryId, name, description, imageUrl }),
       });
 
-      if (result.ok) {
+      const resultData = (await result.json()) as ApiResponse<unknown>;
+      if (resultData.success) {
         show({ type: 'success', message: 'Subcategory created!' });
         reset();
         onCreated?.();
       } else {
-        show({ type: 'error', message: result.statusText || 'Create failed' });
+        show({ type: 'error', message: resultData.message || 'Create failed' });
       }
     } catch (err) {
       show({ type: 'error', message: err instanceof Error ? err.message : 'Create failed' });
