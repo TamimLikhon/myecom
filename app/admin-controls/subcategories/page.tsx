@@ -1,6 +1,5 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import Loader from '@/components/Loader';
 import { useSession } from 'next-auth/react';
 import { useEffect, useState, useCallback } from 'react';
@@ -25,8 +24,9 @@ export default function SubcategoriesPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const result = await apiFetch<Subcategory[]>('/api/subcategories/all-subcategories');
-    if (result.success && result.data) setSubcategories(result.data);
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/all-subcategories`);
+    const data = await result.json();
+    if (data.success && data.data) setSubcategories(data.data);
     setLoading(false);
   }, []);
 

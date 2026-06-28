@@ -8,7 +8,6 @@ import VariantPill from '@/components/product/VariantPill';
 import CartComponent from '@/components/CartComponent';
 import CompareComponent from '@/components/CompareComponent';
 import SpecificationsTable from '@/components/SpecificationsTable';
-import { apiFetch } from '@/lib/api';
 import { useSession } from 'next-auth/react';
 
 interface Attribute {
@@ -238,13 +237,13 @@ export default function ProductDetailClient({ parent, variants }: Props) {
     if (isOutOfStock) return;
     const token = session?.user?.expressToken;
     if (!token) return;
-    await apiFetch('/api/cart/add', {
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/cart/add`, {
       method: 'POST',
-      token,
+      headers: { 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({
         productId: parent._id,
         quantity,
-        selectedvarriant: matchedVariant?._id || parent._id,
+        selectedvariant: matchedVariant?._id || parent._id,
       }),
     });
     router.push('/add-to-cart');

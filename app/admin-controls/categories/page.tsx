@@ -1,6 +1,5 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import CategoryCard from '@/components/CategoryCard';
 import Loader from '@/components/Loader';
 import { useSession } from 'next-auth/react';
@@ -24,9 +23,10 @@ export default function CategoriesPage() {
 
   const fetchCategories = useCallback(async () => {
     setLoading(true);
-    const result = await apiFetch<Category[]>('/api/categories/all-categories');
-    if (result.success && result.data) {
-      setCategories(result.data);
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`);
+    const data = await result.json();
+    if (data.success && data.data) {
+      setCategories(data.data);
     }
     setLoading(false);
   }, []);

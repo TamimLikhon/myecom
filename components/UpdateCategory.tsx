@@ -1,6 +1,5 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
@@ -35,12 +34,16 @@ export default function UpdateCategory() {
     if (!categoryId) return;
     const fetchData = async () => {
       try {
-        const result = await apiFetch<CategoryData>(`/api/categories/${categoryId}`);
-        if (result.success && result.data) {
-          setData(result.data);
-          if (result.data.imageUrl) setSelectedFile(result.data.imageUrl);
+        const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/${categoryId}`, {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await result.json();
+        if (data.success && data.data) {
+          setData(data.data);
+          if (data.data.imageUrl) setSelectedFile(data.data.imageUrl);
         } else {
-          show({ type: 'error', message: result.message || 'Failed to load' });
+          show({ type: 'error', message: data.message || 'Failed to load' });
         }
       } catch (err) {
         show({ type: 'error', message: err instanceof Error ? err.message : 'Load failed' });
@@ -61,31 +64,32 @@ export default function UpdateCategory() {
       uploadFormData.append('file', uploadedFile);
       uploadFormData.append('folder', 'categories');
 
-      const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
+      const uploadResult = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload`, {
         method: 'POST',
         body: uploadFormData,
-        token,
+        headers: { 'Authorization': `Bearer ${token}` },
       });
+      const uploadData = await uploadResult.json();
 
-      if (!uploadResult.success || !uploadResult.data) {
-        show({ type: 'error', message: uploadResult.message || 'Upload failed' });
+      if (!uploadData.success || !uploadData.data) {
+        show({ type: 'error', message: uploadData.message || 'Upload failed' });
         setSubmitting(false);
         return;
       }
-      imageUrl = (uploadResult.data as { url: string }).url;
+      imageUrl = (uploadData.data as { url: string }).url;
     }
 
-    const result = await apiFetch(`/api/categories/update-category/${categoryId}`, {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/update-category/${categoryId}`, {
       method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: data.name, description: data.description, imageUrl }),
-      token,
     });
-
-    if (result.success) {
+    const responseData = await result.json();
+    if (responseData.success) {
       show({ type: 'success', message: 'Category updated!' });
       router.replace('/admin-controls/categories');
     } else {
-      show({ type: 'error', message: result.message || 'Update failed' });
+      show({ type: 'error', message: responseData.message || 'Update failed' });
     }
     setSubmitting(false);
   };

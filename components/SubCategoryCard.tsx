@@ -7,7 +7,6 @@ import { FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { MdCategory } from 'react-icons/md';
 import { FaSpinner } from 'react-icons/fa';
 import { useSession } from 'next-auth/react';
-import { apiFetch } from '@/lib/api';
 import { useToast } from '@/components/admin/ToastProvider';
 
 interface SubCategory {
@@ -34,15 +33,16 @@ export default function SubCategoryCard({ subcategory, onDeleted }: Props) {
 
   const handleDelete = async () => {
     setDeleting(true);
-    const result = await apiFetch(`/api/subcategories/delete-subcategory/${subcategory._id}`, {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/delete-subcategory/${subcategory._id}`, {
       method: 'DELETE',
-      token,
+      headers: { 'Authorization': `Bearer ${token}` },
     });
-    if (result.success) {
+    const data = await result.json();
+    if (data.success) {
       show({ type: 'success', message: 'Subcategory deleted' });
       onDeleted?.(subcategory._id);
     } else {
-      show({ type: 'error', message: result.message || 'Delete failed' });
+      show({ type: 'error', message: data.message || 'Delete failed' });
       setDeleting(false);
       setConfirming(false);
     }
@@ -64,7 +64,7 @@ export default function SubCategoryCard({ subcategory, onDeleted }: Props) {
         <div className='flex items-start justify-between gap-2'>
           <h2 className='text-gray-900 font-semibold text-base'>{subcategory.name}</h2>
           {subcategory.categoryId && (
-            <span className='flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100'>
+            <span className='shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100'>
               {subcategory.categoryId.name}
             </span>
           )}

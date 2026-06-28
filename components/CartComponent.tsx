@@ -2,7 +2,6 @@
 
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
-import { apiFetch } from '@/lib/api';
 
 interface CartComponentProps {
   productId: string;
@@ -52,9 +51,9 @@ export default function CartComponent({
     setMessage('');
     setIsError(false);
 
-    const result = await apiFetch('/api/cart/add', {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/cart/add`, {
       method: 'POST',
-      token,
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         productId,
         quantity,
@@ -62,10 +61,11 @@ export default function CartComponent({
       }),
     });
 
+    const resultData = await result.json();
     setLoading(false);
 
-    if (!result.success) {
-      setMessage(result.message || 'Failed to add to cart');
+    if (!resultData.success) {
+      setMessage(resultData.message || 'Failed to add to cart');
       setIsError(true);
       setShake(true);
       setTimeout(() => setShake(false), 400);

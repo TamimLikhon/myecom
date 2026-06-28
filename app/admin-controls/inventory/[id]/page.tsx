@@ -10,7 +10,6 @@ import MsgShower from '@/components/MsgShower';
 import TipTap from '@/components/TipTap';
 import SpecificationsEditor from '@/components/SpecificationsEditor';
 import VariantEditor, { type VariantEntry } from '@/components/VariantEditor';
-import { apiFetch } from '@/lib/api';
 import { useToast } from '@/components/admin/ToastProvider';
 
 interface Category {
@@ -79,9 +78,14 @@ async function uploadFile(file: File, folder: string, token?: string): Promise<s
   const fd = new FormData();
   fd.append('file', file);
   fd.append('folder', folder);
-  const res = await apiFetch<{ url: string }>('/api/upload', { method: 'POST', body: fd, token });
-  if (!res.success || !res.data) throw new Error(res.message || 'Upload failed');
-  return (res.data as { url: string }).url;
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload`, {
+    method: 'POST',
+    body: fd,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!data.success || !data.data) throw new Error(data.message || 'Upload failed');
+  return (data.data as { url: string }).url;
 }
 
 const inputClasses =
@@ -123,18 +127,25 @@ export default function EditInventoryPage() {
     const load = async () => {
       try {
         const [prodRes, catRes] = await Promise.all([
-          apiFetch<RawProduct>(`/api/inventory/${id}`, { token }),
-          apiFetch<Category[]>('/api/categories/all-categories', { token }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory/${id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
         ]);
 
-        if (!prodRes.success || !prodRes.data) {
-          setLoadError(prodRes.message || 'Product not found');
+        const prodData = await prodRes.json();
+        const catData = await catRes.json();
+
+        if (!prodData.success || !prodData.data) {
+          setLoadError(prodData.message || 'Product not found');
           setLoading(false);
           return;
         }
 
-        const product = prodRes.data;
-        if (catRes.success && catRes.data) setCategories(catRes.data);
+        const product = prodData.data;
+        if (catData.success && catData.data) setCategories(catData.data);
 
         setProductName(product.name || '');
         setBrand(product.brand || '');
@@ -154,11 +165,14 @@ export default function EditInventoryPage() {
         setImagePreview(imgUrl || null);
 
         const variantsArray = Array.isArray(product.variants) ? product.variants : [];
-        setEditVariants(variantsArray.map((v) => variantToEntry(v as RawProduct['variants'] extends Array<infer T> ? T : never)));
+        setEditVariants(variantsArray.map((v: any) => variantToEntry(v as RawProduct['variants'] extends Array<infer T> ? T : never)));
 
         if (catId) {
-          const subRes = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`, { token });
-          if (subRes.success && subRes.data) setSubcategories(subRes.data);
+          const subRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${catId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const subData = await subRes.json();
+          if (subData.success && subData.data) setSubcategories(subData.data);
         }
       } catch (e) {
         setLoadError(e instanceof Error ? e.message : 'Failed to load product');
@@ -175,8 +189,11 @@ export default function EditInventoryPage() {
     setCategory(catId);
     setSubcategory('');
     if (catId) {
-      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`, { token });
-      if (res.success && res.data) setSubcategories(res.data);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${catId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success && data.data) setSubcategories(data.data);
       else setSubcategories([]);
     } else {
       setSubcategories([]);
@@ -208,9 +225,9 @@ export default function EditInventoryPage() {
         })
       );
 
-      const res = await apiFetch(`/api/inventory/update/${id}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory/update/${id}`, {
         method: 'PUT',
-        token,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           name: productName,
           brand,
@@ -227,11 +244,12 @@ export default function EditInventoryPage() {
         }),
       });
 
-      if (res.success) {
+      const data = await res.json();
+      if (data.success) {
         show({ type: 'success', message: 'Product updated!' });
         router.push('/admin-controls/inventory');
       } else {
-        show({ type: 'error', message: res.message || 'Update failed' });
+        show({ type: 'error', message: data.message || 'Update failed' });
       }
     } catch (e) {
       show({ type: 'error', message: e instanceof Error ? e.message : 'Update failed' });

@@ -1,6 +1,5 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import Input from '@/components/Input';
 import Select from '@/components/Select';
 import SubmitButton from '@/components/SubmitButton';
@@ -47,9 +46,12 @@ export default function CreateOffer({ onCreated }: Props) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    apiFetch<Category[]>('/api/categories/all-categories', { token })
-      .then((res) => {
-        if (res.success && res.data) setCategories(res.data);
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, {
+      headers: { 'Authorization': `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        const resultData = await res.json();
+        if (resultData.success && resultData.data) setCategories(resultData.data);
       })
       .catch(() => undefined);
   }, [token]);
@@ -65,11 +67,16 @@ export default function CreateOffer({ onCreated }: Props) {
     setLoadingDeps(true);
     try {
       const [subRes, prodRes] = await Promise.all([
-        apiFetch<Subcategory[]>(`/api/subcategories/by-category/${nextCategoryId}`, { token }),
-        apiFetch<InventoryItem[]>(`/api/offers/category/${nextCategoryId}/products`, { token }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${nextCategoryId}`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/category/${nextCategoryId}/products`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }),
       ]);
-      if (subRes.success && subRes.data) setSubcategories(subRes.data);
-      if (prodRes.success && prodRes.data) setProducts(prodRes.data);
+      const [subData, prodData] = await Promise.all([subRes.json(), prodRes.json()]);
+      if (subData.success && subData.data) setSubcategories(subData.data);
+      if (prodData.success && prodData.data) setProducts(prodData.data);
     } catch {
       setSubcategories([]);
       setProducts([]);
@@ -85,19 +92,22 @@ export default function CreateOffer({ onCreated }: Props) {
 
     if (nextSubId) {
       try {
-        const res = await apiFetch<InventoryItem[]>(
-          `/api/offers/subcategory/${nextSubId}/products`,
-          { token }
-        );
-        if (res.success && res.data) setProducts(res.data);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/subcategory/${nextSubId}/products`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const resultData = await res.json();
+        if (resultData.success && resultData.data) setProducts(resultData.data);
       } catch {
         setProducts([]);
       }
     } else if (categoryId) {
       // Reload products at category level
       try {
-        const res = await apiFetch<InventoryItem[]>(`/api/offers/category/${categoryId}/products`, { token });
-        if (res.success && res.data) setProducts(res.data);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/category/${categoryId}/products`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const resultData = await res.json();
+        if (resultData.success && resultData.data) setProducts(resultData.data);
       } catch {
         setProducts([]);
       }
@@ -126,8 +136,9 @@ export default function CreateOffer({ onCreated }: Props) {
 
     setSubmitting(true);
 
-    const result = await apiFetch('/api/offers/create-offer', {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/create-offer`, {
       method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({
         offerName,
         discountPercentage: parseFloat(discountPercentage),
@@ -137,15 +148,15 @@ export default function CreateOffer({ onCreated }: Props) {
         subcategoryId: subcategoryId || undefined,
         productId: productId || undefined,
       }),
-      token,
     });
 
-    if (result.success) {
+    const resultData = await result.json();
+    if (resultData.success) {
       show({ type: 'success', message: 'Offer created!' });
       reset();
       onCreated?.();
     } else {
-      show({ type: 'error', message: result.message || 'Create failed' });
+      show({ type: 'error', message: resultData.message || 'Create failed' });
     }
     setSubmitting(false);
   };

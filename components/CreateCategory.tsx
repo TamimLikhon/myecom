@@ -1,6 +1,5 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import SubmitButton from '@/components/SubmitButton';
@@ -45,32 +44,34 @@ export default function CreateCategory({ onCreated }: Props) {
       uploadFormData.append('file', uploadedFile);
       uploadFormData.append('folder', 'categories');
 
-      const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
+      const uploadResult = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload`, {
         method: 'POST',
         body: uploadFormData,
-        token,
+        headers: { 'Authorization': `Bearer ${token}` },
       });
 
-      if (!uploadResult.success || !uploadResult.data) {
-        show({ type: 'error', message: uploadResult.message || 'Upload failed' });
+      const uploadResultData = await uploadResult.json();
+      if (!uploadResultData.success || !uploadResultData.data) {
+        show({ type: 'error', message: uploadResultData.message || 'Upload failed' });
         setSubmitting(false);
         return;
       }
 
-      const imageUrl = (uploadResult.data as { url: string }).url;
+      const imageUrl = (uploadResultData.data as { url: string }).url;
 
-      const result = await apiFetch('/api/categories/create-category', {
+      const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/create-category`, {
         method: 'POST',
         body: JSON.stringify({ name, description, imageUrl }),
-        token,
+        headers: { 'Authorization': `Bearer ${token}` },
       });
 
-      if (result.success) {
+      const resultData = await result.json();
+      if (resultData.success) {
         show({ type: 'success', message: 'Category created!' });
         reset();
         onCreated?.();
       } else {
-        show({ type: 'error', message: result.message || 'Create failed' });
+        show({ type: 'error', message: resultData.message || 'Create failed' });
       }
     } catch (err) {
       show({ type: 'error', message: err instanceof Error ? err.message : 'Create failed' });

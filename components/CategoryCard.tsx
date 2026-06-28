@@ -7,7 +7,6 @@ import { FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { MdCategory } from 'react-icons/md';
 import { FaSpinner } from 'react-icons/fa';
 import { useSession } from 'next-auth/react';
-import { apiFetch } from '@/lib/api';
 import { useToast } from '@/components/admin/ToastProvider';
 
 interface Category {
@@ -33,15 +32,16 @@ export default function CategoryCard({ category, onDeleted }: Props) {
 
   const handleDelete = async () => {
     setDeleting(true);
-    const result = await apiFetch(`/api/categories/delete-category/${category._id}`, {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/delete-category/${category._id}`, {
       method: 'DELETE',
-      token,
+      headers: { 'Authorization': `Bearer ${token}` },
     });
-    if (result.success) {
+    const resultData = await result.json();
+    if (resultData.success) {
       show({ type: 'success', message: 'Category deleted' });
       onDeleted?.(category._id);
     } else {
-      show({ type: 'error', message: result.message || 'Delete failed' });
+      show({ type: 'error', message: resultData.message || 'Delete failed' });
       setDeleting(false);
       setConfirming(false);
     }

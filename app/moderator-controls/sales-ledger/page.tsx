@@ -6,7 +6,6 @@ import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 import ProductSearchSidebar, { CartItem, Product } from '@/components/ProductSearchSidebar';
 import Invoice from '@/components/InvoiceComponent';
-import { apiFetch } from '@/lib/api';
 
 
 export default function SalesLedger() {
@@ -80,8 +79,9 @@ export default function SalesLedger() {
 
     setCheckingOut(true);
     try {
-      const response = await apiFetch<{ transactionId: string }>('/api/sales/batch-checkout', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/sales/batch-checkout`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           buyerName,
           buyernumber: buyerNumber,
@@ -94,15 +94,16 @@ export default function SalesLedger() {
         }),
       });
 
-      if (response.success) {
+      const responseData = await response.json();
+      if (responseData.success) {
         setCart([]);
         setBuyerName('');
         setBuyerNumber('');
         setBuyerAddress('');
-        setLastTransactionId(response.data?.transactionId || '');
+        setLastTransactionId(responseData.data?.transactionId || '');
         setSuccessMsg('Sale completed successfully!');
       } else {
-        setErrorMsg(response.message || 'Checkout failed');
+        setErrorMsg(responseData.message || 'Checkout failed');
       }
     } finally {
       setCheckingOut(false);
@@ -111,9 +112,10 @@ export default function SalesLedger() {
 
   const handleViewInvoice = async () => {
     if (!lastTransactionId) return;
-    const res = await apiFetch<any[]>(`/api/sales/transaction/${lastTransactionId}`);
-    if (res.success && res.data) {
-      setInvoiceSales(res.data);
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/sales/transaction/${lastTransactionId}`);
+    const resData = await res.json();
+    if (resData.success && resData.data) {
+      setInvoiceSales(resData.data);
     }
   };
 

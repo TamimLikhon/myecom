@@ -15,7 +15,6 @@ import {
   FaSpinner,
 } from 'react-icons/fa';
 import { FiPackage } from 'react-icons/fi';
-import { apiFetch } from '@/lib/api';
 import { useToast } from '@/components/admin/ToastProvider';
 import Loader from '@/components/Loader';
 import FileInput from '@/components/FileInput';
@@ -61,9 +60,14 @@ async function uploadFile(file: File, folder: string, token?: string): Promise<s
   fd.append('file', file);
   fd.append('folder', folder);
   try {
-    const res = await apiFetch<{ url: string }>('/api/upload', { method: 'POST', body: fd, token });
-    if (!res.success || !res.data) throw new Error(res.message || `Upload failed (HTTP unknown)`);
-    return (res.data as { url: string }).url;
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload`, {
+      method: 'POST',
+      body: fd,
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!data.success || !data.data) throw new Error(data.message || `Upload failed (HTTP unknown)`);
+    return (data.data as { url: string }).url;
   } catch (err) {
     if (err instanceof Error) throw err;
     throw new Error('Upload failed: ' + JSON.stringify(err));
@@ -113,8 +117,11 @@ export default function InventoryPage() {
       if (subcategoryId) endpoint = `/api/inventory/subcategory/${subcategoryId}`;
       else if (categoryId) endpoint = `/api/inventory/category/${categoryId}`;
       else if (vMode === 'categorized') endpoint = '/api/inventory/categorized';
-      const res = await apiFetch<InventoryItem[]>(endpoint, { token: tokenParam });
-      return res.success && res.data ? res.data : [];
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${endpoint}`, {
+        headers: { Authorization: `Bearer ${tokenParam}` },
+      });
+      const data = await res.json();
+      return data.success && data.data ? data.data : [];
     },
     []
   );
@@ -132,8 +139,11 @@ export default function InventoryPage() {
     setFilterCategory(categoryId);
     setFilterSubcategory('');
     if (categoryId) {
-      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`, { token });
-      if (res.success && res.data) setFilterSubcategoriesList(res.data);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${categoryId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success && data.data) setFilterSubcategoriesList(data.data);
       else setFilterSubcategoriesList([]);
     } else {
       setFilterSubcategoriesList([]);
@@ -172,8 +182,11 @@ export default function InventoryPage() {
 
   const handleAddCategoryChange = async (categoryId: string) => {
     if (categoryId) {
-      const res = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${categoryId}`, { token });
-      if (res.success && res.data) setAddSubcategories(res.data);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${categoryId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success && data.data) setAddSubcategories(data.data);
       else setAddSubcategories([]);
     } else {
       setAddSubcategories([]);
@@ -182,12 +195,16 @@ export default function InventoryPage() {
 
   const handleDelete = async (id: string) => {
     setDeletingId(id);
-    const res = await apiFetch(`/api/inventory/delete/${id}`, { method: 'DELETE', token });
-    if (res.success) {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory/delete/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (data.success) {
       setInventory((prev) => prev.filter((item) => item._id !== id));
       show({ type: 'success', message: 'Product deleted' });
     } else {
-      show({ type: 'error', message: res.message || 'Delete failed' });
+      show({ type: 'error', message: data.message || 'Delete failed' });
     }
     setDeletingId(null);
     setConfirmingDelete(null);
@@ -231,8 +248,9 @@ export default function InventoryPage() {
         })
       );
 
-      const res = await apiFetch('/api/inventory/create', {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory/create`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           name,
           brand,
@@ -247,10 +265,10 @@ export default function InventoryPage() {
           specifications,
           variants: hasVariants ? variants : [],
         }),
-        token,
       });
 
-      if (res.success) {
+      const data = await res.json();
+      if (data.success) {
         form.reset();
         setSelectedFile(null);
         setAddFile(null);
@@ -263,7 +281,7 @@ export default function InventoryPage() {
         show({ type: 'success', message: 'Product added!' });
         await refreshInventory();
       } else {
-        show({ type: 'error', message: res.message || 'Create failed' });
+        show({ type: 'error', message: data.message || 'Create failed' });
       }
     } catch (err) {
       show({ type: 'error', message: err instanceof Error ? err.message : 'Create failed' });
@@ -278,11 +296,12 @@ export default function InventoryPage() {
       setLoading(true);
       try {
         const [invRes, catRes] = await Promise.all([
-          apiFetch<InventoryItem[]>('/api/inventory', { token }),
-          apiFetch<Category[]>('/api/categories/all-categories', { token }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, { headers: { Authorization: `Bearer ${token}` } }),
         ]);
-        if (invRes.success && invRes.data) setInventory(invRes.data);
-        if (catRes.success && catRes.data) setCategories(catRes.data);
+        const [invData, catData] = await Promise.all([invRes.json(), catRes.json()]);
+        if (invData.success && invData.data) setInventory(invData.data);
+        if (catData.success && catData.data) setCategories(catData.data);
       } catch (error) {
         console.error(error);
       } finally {

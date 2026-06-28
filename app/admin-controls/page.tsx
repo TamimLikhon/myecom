@@ -1,6 +1,5 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../api/auth/[...nextauth]/route';
-import { apiFetch } from '@/lib/api';
 import MsgShower from '@/components/MsgShower';
 import Link from 'next/link';
 import { FiSettings } from 'react-icons/fi';
@@ -16,7 +15,6 @@ interface DashboardCard {
   href: string;
   title: string;
   Icon: IconType;
-  count: number;
   hint: string;
   accent: string;
 }
@@ -26,22 +24,11 @@ export default async function AdminControls() {
   if (session?.user?.role !== 'admin') {
     return <MsgShower msg='You are not authorized' />;
   }
-
-  // Fetch counts in parallel for the dashboard cards
-  const token = session.user.expressToken;
-  const [catRes, subRes, invRes, offerRes] = await Promise.all([
-    apiFetch<unknown[]>('/api/categories/all-categories', { token }),
-    apiFetch<unknown[]>('/api/subcategories/all-subcategories', { token }),
-    apiFetch<unknown[]>('/api/inventory', { token }),
-    apiFetch<unknown[]>('/api/offers/all-offers', { token }),
-  ]);
-
   const cards: DashboardCard[] = [
     {
       href: '/admin-controls/categories',
       title: 'Categories',
-      Icon: MdCategory,
-      count: catRes.success && Array.isArray(catRes.data) ? catRes.data.length : 0,
+      Icon: MdCategory,  
       hint: 'Top-level product groupings',
       accent: 'bg-blue-50 text-blue-600',
     },
@@ -49,7 +36,6 @@ export default async function AdminControls() {
       href: '/admin-controls/subcategories',
       title: 'Subcategories',
       Icon: MdSubdirectoryArrowRight,
-      count: subRes.success && Array.isArray(subRes.data) ? subRes.data.length : 0,
       hint: 'Categories of products',
       accent: 'bg-purple-50 text-purple-600',
     },
@@ -57,7 +43,6 @@ export default async function AdminControls() {
       href: '/admin-controls/inventory',
       title: 'Inventory',
       Icon: MdStore,
-      count: invRes.success && Array.isArray(invRes.data) ? invRes.data.length : 0,
       hint: 'Manage your products',
       accent: 'bg-green-50 text-green-600',
     },
@@ -65,7 +50,6 @@ export default async function AdminControls() {
       href: '/admin-controls/offers',
       title: 'Offers',
       Icon: MdLocalOffer,
-      count: offerRes.success && Array.isArray(offerRes.data) ? offerRes.data.length : 0,
       hint: 'Active discounts & promotions',
       accent: 'bg-amber-50 text-amber-600',
     },
@@ -98,7 +82,6 @@ export default async function AdminControls() {
               <div className={`flex items-center justify-center w-12 h-12 rounded-xl ${card.accent}`}>
                 <card.Icon className='w-6 h-6' />
               </div>
-              <span className='text-2xl font-bold text-gray-900'>{card.count}</span>
             </div>
             <h3 className='text-base font-bold text-gray-900'>{card.title}</h3>
             <p className='text-xs text-gray-500 mt-0.5'>{card.hint}</p>

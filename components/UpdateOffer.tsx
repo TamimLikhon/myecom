@@ -1,6 +1,5 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import Input from '@/components/Input';
 import Select from '@/components/Select';
 import SubmitButton from '@/components/SubmitButton';
@@ -75,12 +74,17 @@ export default function UpdateOffer() {
     const fetchData = async () => {
       try {
         const [offerRes, catRes] = await Promise.all([
-          apiFetch<RawOffer>(`/api/offers/${offerId}`),
-          apiFetch<Category[]>('/api/categories/all-categories'),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/${offerId}`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
         ]);
-        if (catRes.success && catRes.data) setCategories(catRes.data);
+        const [offerData, catData] = await Promise.all([offerRes.json(), catRes.json()]);
+        if (catData.success && catData.data) setCategories(catData.data);
 
-        const offer = offerRes.data ?? {};
+        const offer = offerData ?? {};
         const toDateInput = (dateStr?: string) =>
           dateStr ? new Date(dateStr).toISOString().split('T')[0] : '';
 
@@ -99,19 +103,30 @@ export default function UpdateOffer() {
         });
 
         if (catId) {
-          const subRes = await apiFetch<Subcategory[]>(`/api/subcategories/by-category/${catId}`);
-          if (subRes.success && subRes.data) setSubcategories(subRes.data);
+          const subRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${catId}`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          });
+          if (subRes.ok) {
+            const subData = await subRes.json();
+            setSubcategories(subData);
+          }
 
           if (subId) {
-            const prodRes = await apiFetch<InventoryItem[]>(
-              `/api/offers/subcategory/${subId}/products`
-            );
-            if (prodRes.success && prodRes.data) setProducts(prodRes.data);
+            const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/subcategory/${subId}/products`, {
+              headers: { 'Authorization': `Bearer ${token}` },
+            });
+            if (prodRes.ok) {
+              const prodData = await prodRes.json();
+              setProducts(prodData);
+            }
           } else {
-            const prodRes = await apiFetch<InventoryItem[]>(
-              `/api/offers/category/${catId}/products`
-            );
-            if (prodRes.success && prodRes.data) setProducts(prodRes.data);
+            const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/category/${catId}/products`, {
+              headers: { 'Authorization': `Bearer ${token}` },
+            });
+            if (prodRes.ok) {
+              const prodData = await prodRes.json();
+              setProducts(prodData);
+            }
           }
         }
       } catch (err) {
@@ -131,12 +146,22 @@ export default function UpdateOffer() {
 
     setLoadingDeps(true);
     try {
-      const [subRes, prodRes] = await Promise.all([
-        apiFetch<Subcategory[]>(`/api/subcategories/by-category/${nextCategoryId}`, { token }),
-        apiFetch<InventoryItem[]>(`/api/offers/category/${nextCategoryId}/products`, { token }),
+      const [subRes, prodRes] = await  Promise.all([
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/by-category/${nextCategoryId}`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }),
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/category/${nextCategoryId}/products`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        }),
       ]);
-      if (subRes.success && subRes.data) setSubcategories(subRes.data);
-      if (prodRes.success && prodRes.data) setProducts(prodRes.data);
+      if (subRes.ok) {
+        const subData = await subRes.json();
+        setSubcategories(subData);
+      }
+      if (prodRes.ok) {
+        const prodData = await prodRes.json();
+        setProducts(prodData);
+      }
     } catch {
       setSubcategories([]);
       setProducts([]);
@@ -151,15 +176,25 @@ export default function UpdateOffer() {
 
     if (nextSubId) {
       try {
-        const res = await apiFetch<InventoryItem[]>(`/api/offers/subcategory/${nextSubId}/products`, { token });
-        if (res.success && res.data) setProducts(res.data);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/subcategory/${nextSubId}/products`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const prodData = await res.json();
+          setProducts(prodData);
+        }
       } catch {
         setProducts([]);
       }
     } else if (data.categoryId) {
       try {
-        const res = await apiFetch<InventoryItem[]>(`/api/offers/category/${data.categoryId}/products`, { token });
-        if (res.success && res.data) setProducts(res.data);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/category/${data.categoryId}/products`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const prodData = await res.json();
+          setProducts(prodData);
+        }
       } catch {
         setProducts([]);
       }
@@ -176,8 +211,9 @@ export default function UpdateOffer() {
 
     setSubmitting(true);
 
-    const result = await apiFetch(`/api/offers/update-offer/${offerId}`, {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/update-offer/${offerId}`, {
       method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({
         offerName: data.offerName,
         discountPercentage: parseFloat(data.discountPercentage),
@@ -187,14 +223,13 @@ export default function UpdateOffer() {
         subcategoryId: data.subcategoryId || undefined,
         productId: data.productId || undefined,
       }),
-      token,
     });
 
-    if (result.success) {
+    if (result.ok) {
       show({ type: 'success', message: 'Offer updated!' });
       router.replace('/admin-controls/offers');
     } else {
-      show({ type: 'error', message: result.message || 'Update failed' });
+      show({ type: 'error', message: result.statusText || 'Update failed' });
     }
     setSubmitting(false);
   };

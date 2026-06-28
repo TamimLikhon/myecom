@@ -4,7 +4,6 @@ import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch } from '@/lib/api';
 
 interface Variant {
   _id?: string;
@@ -44,9 +43,12 @@ export default function Cart() {
       setLoading(false);
       return;
     }
-    const result = await apiFetch('/api/cart', { token });
-    if (result.success) {
-      setCartItems(result.data);
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/cart`, {
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+    if (result.ok) {
+      const data = await result.json();
+      setCartItems(data);
     }
     setLoading(false);
   }, [session]);
@@ -60,9 +62,9 @@ export default function Cart() {
     if (newQty < 1) return;
     const token = (session?.user as any)?.expressToken;
     if (!token) return;
-    await apiFetch(`/api/cart/${itemId}`, {
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/cart/${itemId}`, {
       method: 'PUT',
-      token,
+      headers: { 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({ quantity: newQty }),
     });
     fetchCart();
@@ -71,9 +73,9 @@ export default function Cart() {
   const handleRemove = async (itemId: string) => {
     const token = (session?.user as any)?.expressToken;
     if (!token) return;
-    await apiFetch(`/api/cart/${itemId}`, {
+    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/cart/${itemId}`, {
       method: 'DELETE',
-      token,
+      headers: { 'Authorization': `Bearer ${token}` },
     });
     fetchCart();
   };

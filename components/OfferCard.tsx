@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { FiEdit2, FiTrash2, FiTag } from 'react-icons/fi';
 import { FaSpinner } from 'react-icons/fa';
 import { useSession } from 'next-auth/react';
-import { apiFetch } from '@/lib/api';
 import { useToast } from '@/components/admin/ToastProvider';
 
 interface Offer {
@@ -38,15 +37,15 @@ export default function OfferCard({ offer, onDeleted }: Props) {
 
   const handleDelete = async () => {
     setDeleting(true);
-    const result = await apiFetch(`/api/offers/delete-offer/${offer._id}`, {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/offers/delete-offer/${offer._id}`, {
       method: 'DELETE',
-      token,
+      headers: { 'Authorization': `Bearer ${token}` },
     });
-    if (result.success) {
+    if (result.ok) {
       show({ type: 'success', message: 'Offer deleted' });
       onDeleted?.(offer._id);
     } else {
-      show({ type: 'error', message: result.message || 'Delete failed' });
+      show({ type: 'error', message: result.statusText || 'Delete failed' });
       setDeleting(false);
       setConfirming(false);
     }

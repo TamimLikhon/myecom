@@ -1,6 +1,5 @@
 'use client';
 
-import { apiFetch } from '@/lib/api';
 import FileInput from '@/components/FileInput';
 import Input from '@/components/Input';
 import Select from '@/components/Select';
@@ -49,14 +48,17 @@ export default function UpdateSubCategory() {
     const fetchData = async () => {
       try {
         const [subRes, catRes] = await Promise.all([
-          apiFetch<{ categoryId: string | { _id: string }; name: string; description: string; imageUrl: string }>(
-            `/api/subcategories/${subcategoryId}`
-          ),
-          apiFetch<Category[]>('/api/categories/all-categories'),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/${subcategoryId}`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          }),
         ]);
-        if (catRes.success && catRes.data) setCategories(catRes.data);
-        if (subRes.success && subRes.data) {
-          const d = subRes.data;
+        const [subData, catData] = await Promise.all([subRes.json(), catRes.json()]);
+        if (catData.success && catData.data) setCategories(catData.data);
+        if (subData.success && subData.data) {
+          const d = subData.data;
           const catId = typeof d.categoryId === 'string' ? d.categoryId : d.categoryId?._id ?? '';
           setData({
             categoryId: catId,
@@ -85,36 +87,36 @@ export default function UpdateSubCategory() {
       uploadFormData.append('file', uploadedFile);
       uploadFormData.append('folder', 'subcategories');
 
-      const uploadResult = await apiFetch<{ url: string }>('/api/upload', {
+      const uploadResult = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload`, {
         method: 'POST',
         body: uploadFormData,
-        token,
+        headers: { 'Authorization': `Bearer ${token}`},
       });
 
-      if (!uploadResult.success || !uploadResult.data) {
-        show({ type: 'error', message: uploadResult.message || 'Upload failed' });
+      if (!uploadResult.ok) {
+        show({ type: 'error', message: uploadResult.statusText || 'Upload failed' });
         setSubmitting(false);
         return;
       }
-      imageUrl = (uploadResult.data as { url: string }).url;
+      imageUrl = (await uploadResult.json()).url;
     }
 
-    const result = await apiFetch(`/api/subcategories/update-subcategory/${subcategoryId}`, {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subcategories/update-subcategory/${subcategoryId}`, {
       method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({
         categoryId: data.categoryId,
         name: data.name,
         description: data.description,
         imageUrl,
       }),
-      token,
     });
 
-    if (result.success) {
+    if (result.ok) {
       show({ type: 'success', message: 'Subcategory updated!' });
       router.replace('/admin-controls/subcategories');
     } else {
-      show({ type: 'error', message: result.message || 'Update failed' });
+      show({ type: 'error', message: result.statusText || 'Update failed' });
     }
     setSubmitting(false);
   };

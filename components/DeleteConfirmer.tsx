@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FaTrash, FaTimes, FaSpinner } from 'react-icons/fa';
-import { apiFetch } from '@/lib/api';
 import { useSession } from 'next-auth/react';
 
 interface DeleteConfirmerProps {
@@ -29,12 +28,15 @@ export default function DeleteConfirmer({
     setLoading(true);
     setError(null);
     try {
-      const result = await apiFetch(endpoint, { method: 'DELETE', token });
-      if (result.success) {
+      const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${endpoint}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (result.ok) {
         router.replace(redirectTo);
         router.refresh();
       } else {
-        setError(result.message || 'Delete failed');
+        setError(result.statusText || 'Delete failed');
         setLoading(false);
       }
     } catch (err) {
@@ -46,7 +48,7 @@ export default function DeleteConfirmer({
   return (
     <div className='bg-red-50 border border-red-200 rounded-2xl p-6 shadow-sm'>
       <div className='flex items-start gap-3 mb-4'>
-        <div className='flex items-center justify-center w-10 h-10 rounded-full bg-red-100 flex-shrink-0'>
+        <div className='flex items-center justify-center w-10 h-10 rounded-full bg-red-100 shrink-0'>
           <FaTrash className='w-4 h-4 text-red-600' />
         </div>
         <div className='flex-1'>

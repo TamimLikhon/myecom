@@ -6,7 +6,6 @@ import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
-import { apiFetch } from '@/lib/api';
 
 interface Product {
   _id: string;
@@ -38,23 +37,28 @@ export default function CompareSlugPage() {
 
     const init = async () => {
       try {
-        const addResult = await apiFetch('/api/compare/add', {
+        const addResult = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/compare/add`, {
           method: 'POST',
-          token,
+          headers: { Authorization: `Bearer ${token}` },
           body: JSON.stringify({ productId: slug }),
         });
-        if (addResult.success) setAdded(true);
+        const addData = await addResult.json();
+        if (addData.success) setAdded(true);
       } catch {
         // ignore
       }
 
       try {
-        const result = await apiFetch('/api/compare', { token });
-        if (result.success && result.data) {
-          const productIds = result.data.productIds || [];
+        const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/compare`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const resultData = await result.json();
+        if (resultData.success && resultData.data) {
+          const productIds = resultData.data.productIds || [];
           setProducts(Array.isArray(productIds) ? productIds : []);
         } else {
-          setError(result.message || 'Failed to load compare list');
+          setError(resultData.message || 'Failed to load compare list');
         }
       } catch {
         setError('Something went wrong');
@@ -68,11 +72,12 @@ export default function CompareSlugPage() {
 
   const handleRemove = async (productId: string) => {
     if (!token) return;
-    const result = await apiFetch(`/api/compare/${productId}`, {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/compare/${productId}`, {
       method: 'DELETE',
-      token,
+      headers: { Authorization: `Bearer ${token}` },
     });
-    if (result.success) {
+    const resultData = await result.json();
+    if (resultData.success) {
       setProducts((prev) => prev.filter((p) => p._id !== productId));
     }
   };

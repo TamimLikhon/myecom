@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
-import { apiFetch } from '@/lib/api';
 
 interface CompareProduct {
   _id: string;
@@ -53,9 +52,12 @@ export function CompareProvider({ children }: { children: ReactNode }) {
       Promise.resolve().then(() => setItems([]));
       return;
     }
-    apiFetch('/api/compare', { token }).then((result) => {
-      if (result.success && result.data) {
-        const productIds = result.data.productIds || [];
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/compare`, {
+      headers: { 'Authorization': `Bearer ${token}` },
+    }).then(async (result) => {
+      const resultData = await result.json();
+      if (resultData.success && resultData.data) {
+        const productIds = resultData .data.productIds || [];
         setItems(Array.isArray(productIds) ? productIds : []);
       }
     });
@@ -74,12 +76,13 @@ export function CompareProvider({ children }: { children: ReactNode }) {
       setLoading(true);
 
       if (isInCompare(productId)) {
-        const result = await apiFetch(`/api/compare/${productId}`, {
+        const result = await fetch(`/api/compare/${productId}`, {
           method: 'DELETE',
-          token,
+          headers: { 'Authorization': `Bearer ${token}` },
         });
-        if (result.success && result.data) {
-          const productIds = result.data.productIds || [];
+        const resultData = await result.json();
+        if (resultData.success && resultData.data) {
+          const productIds = resultData .data.productIds || [];
           setItems(Array.isArray(productIds) ? productIds : []);
         }
       } else {
@@ -87,13 +90,14 @@ export function CompareProvider({ children }: { children: ReactNode }) {
           setLoading(false);
           return;
         }
-        const result = await apiFetch('/api/compare/add', {
+        const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/compare/add`, {
           method: 'POST',
-          token,
+          headers: { 'Authorization': `Bearer ${token}` },
           body: JSON.stringify({ productId }),
         });
-        if (result.success && result.data) {
-          const productIds = result.data.productIds || [];
+        const resultData = await result.json();
+        if (resultData.success && resultData.data) {
+          const productIds = resultData.data.productIds || [];
           setItems(Array.isArray(productIds) ? productIds : []);
         }
       }
@@ -106,12 +110,13 @@ export function CompareProvider({ children }: { children: ReactNode }) {
   const removeFromCompare = useCallback(
     async (productId: string) => {
       if (!token) return;
-      const result = await apiFetch(`/api/compare/${productId}`, {
+      const result = await fetch(`/api/compare/${productId}`, {
         method: 'DELETE',
-        token,
+        headers: { 'Authorization': `Bearer ${token}` },
       });
-      if (result.success && result.data) {
-        const productIds = result.data.productIds || [];
+      const resultData = await result.json();
+      if (resultData.success && resultData.data) {
+        const productIds = resultData.data.productIds || [];
         setItems(Array.isArray(productIds) ? productIds : []);
       }
     },

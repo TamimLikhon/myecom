@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { apiFetch } from '@/lib/api';
 
 export interface Product {
   _id: string;
@@ -48,9 +47,14 @@ export default function ProductSearchSidebar({
     timeoutRef.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const result = await apiFetch<Product[]>('/api/inventory/search', { params: { query } });
-        if (result.success && result.data) {
-          setSearchResults(result.data);
+        const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/inventory/search`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query }),
+        });
+        const data = await result.json();
+        if (data.success && data.data) {
+          setSearchResults(data.data);
         }
       } catch (error) {
         console.log(error);

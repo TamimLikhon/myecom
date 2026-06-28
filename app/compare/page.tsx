@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { apiFetch } from '@/lib/api';
 import { resolveBaseVariants, type BaseVariant, type RawVariant, type ProductParentLite } from '@/lib/comparison';
 import ComparisonTable from '@/components/comparison/ComparisonTable';
 import Loader from '@/components/Loader';
@@ -31,10 +30,13 @@ export default function ComparePage() {
     const load = async () => {
       try {
         setLoading(true);
-        const listRes = await apiFetch<{ productIds: (string | { _id: string })[] }>('/api/compare', { token });
-        const rawIds = listRes.data?.productIds || [];
-        // productIds may be populated objects from the backend — extract string _id
-        const productIds = rawIds.map((id) => (typeof id === 'string' ? id : id._id));
+        const listRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/compare`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const listData = await listRes.json();
+        const rawIds = listData.data?.productIds || [];
+        const productIds = rawIds.map((id: string | { _id: string }) => (typeof id === 'string' ? id : id._id));
         if (productIds.length === 0) {
           if (!cancelled) {
             setItems([]);
@@ -45,10 +47,14 @@ export default function ComparePage() {
 
         const fetched: ProductDetail[] = [];
         for (const productId of productIds) {
-          const result = await apiFetch<RawProductPayload>(`/api/products/slug/${productId}`, { token });
-          const product = result.data;
+          const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/slug/${productId}`, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const productData = await result.json();
+          const product = productData.data;
           if (!product) continue;
-          const variants: RawVariant[] = (product.variants || []).map((v) => ({
+          const variants: RawVariant[] = (product.variants || []).map((v: RawVariant) => ({
             _id: v._id,
             name: v.name,
             price: v.price ?? 0,

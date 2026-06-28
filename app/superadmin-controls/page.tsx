@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
-import { apiFetch } from '@/lib/api';
 
 interface DashboardStats {
   sales24h: number;
@@ -45,7 +44,8 @@ export default function SuperadminControls() {
     const load = async () => {
       setLoading(true);
       try {
-        const result = await apiFetch<DashboardStats>('/api/revenue');
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/revenue`);
+        const result = await response.json();
         if (result.success && result.data) {
           setStats(result.data);
         } else {
