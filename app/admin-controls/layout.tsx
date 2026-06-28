@@ -1,6 +1,6 @@
-import AdminSidebar from '@/components/admin/AdminSidebar';
-import AdminHeader from '@/components/admin/AdminHeader';
-import { ToastProvider } from '@/components/admin/ToastProvider';
+import AdminSidebar from '@/components/AdminSidebar';
+import AdminHeader from '@/components/AdminHeader';
+import { ToastProvider } from '@/components/ToastProvider';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../api/auth/[...nextauth]/route';
 import MsgShower from '@/components/MsgShower';

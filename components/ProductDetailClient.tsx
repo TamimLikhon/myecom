@@ -2,9 +2,9 @@
 
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import ImageGallery from '@/components/product/ImageGallery';
-import QuantityStepper from '@/components/product/QuantityStepper';
-import VariantPill from '@/components/product/VariantPill';
+import ImageGallery from '@/components/ImageGallery';
+import QuantityStepper from '@/components/QuantityStepper';
+import VariantPill from '@/components/VariantPill';
 import CartComponent from '@/components/CartComponent';
 import CompareComponent from '@/components/CompareComponent';
 import SpecificationsTable from '@/components/SpecificationsTable';

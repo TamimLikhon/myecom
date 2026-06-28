@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { resolveBaseVariants, type BaseVariant, type RawVariant, type ProductParentLite } from '@/lib/comparison';
-import ComparisonTable from '@/components/comparison/ComparisonTable';
+import ComparisonTable from '@/components/ComparisonTable';
 import Loader from '@/components/Loader';
 import MsgShower from '@/components/MsgShower';
 

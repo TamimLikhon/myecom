@@ -7,7 +7,7 @@ import { FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { MdCategory } from 'react-icons/md';
 import { FaSpinner } from 'react-icons/fa';
 import { useSession } from 'next-auth/react';
-import { useToast } from '@/components/admin/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 
 interface Category {
   _id: string;

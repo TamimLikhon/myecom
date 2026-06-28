@@ -6,7 +6,7 @@ import SubmitButton from '@/components/SubmitButton';
 import Textarea from '@/components/Textarea';
 import { FormEvent, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useToast } from '@/components/admin/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 
 interface Props {
   onCreated?: () => void;

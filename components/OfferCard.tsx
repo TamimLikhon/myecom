@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FiEdit2, FiTrash2, FiTag } from 'react-icons/fi';
 import { FaSpinner } from 'react-icons/fa';
 import { useSession } from 'next-auth/react';
-import { useToast } from '@/components/admin/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 
 interface Offer {
   _id: string;

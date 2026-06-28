@@ -6,7 +6,7 @@ import SubmitButton from '@/components/SubmitButton';
 import { useParams, useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useToast } from '@/components/admin/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import Loader from '@/components/Loader';
 
 interface Category {
@@ -32,16 +32,6 @@ interface OfferFormData {
   categoryId: string;
   subcategoryId: string;
   productId: string;
-}
-
-interface RawOffer {
-  offerName?: string;
-  discountPercentage?: number | string;
-  offerstartDate?: string;
-  offerendDate?: string;
-  categoryId?: string | { _id: string };
-  subcategoryId?: string | { _id: string };
-  productId?: string | { _id: string };
 }
 
 export default function UpdateOffer() {

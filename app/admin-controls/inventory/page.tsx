@@ -15,7 +15,7 @@ import {
   FaSpinner,
 } from 'react-icons/fa';
 import { FiPackage } from 'react-icons/fi';
-import { useToast } from '@/components/admin/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import Loader from '@/components/Loader';
 import FileInput from '@/components/FileInput';
 import SubmitButton from '@/components/SubmitButton';

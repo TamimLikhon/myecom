@@ -8,7 +8,7 @@ import Textarea from '@/components/Textarea';
 import { useParams, useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useToast } from '@/components/admin/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 import Loader from '@/components/Loader';
 
 interface Category {

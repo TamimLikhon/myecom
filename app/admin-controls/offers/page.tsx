@@ -39,7 +39,7 @@ export default function OffersPage() {
     }
   }, [status, fetchData]);
 
-  if (status === 'loading' || (loading && offers.length === 0)) {
+  if (status === 'loading') {
     return <Loader label='Loading offers…' />;
   }
 

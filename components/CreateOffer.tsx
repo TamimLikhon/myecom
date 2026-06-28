@@ -5,7 +5,7 @@ import Select from '@/components/Select';
 import SubmitButton from '@/components/SubmitButton';
 import { FormEvent, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useToast } from '@/components/admin/ToastProvider';
+import { useToast } from '@/components/ToastProvider';
 
 interface Category {
   _id: string;

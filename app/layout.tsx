@@ -3,7 +3,7 @@ import './globals.css';
 import Navbar from '@/components/Navbar';
 import { NextAuthProvider } from './Providers';
 import { CompareProvider } from '@/components/CompareProvider';
-import ComparisonBar from '@/components/comparison/ComparisonBar';
+import ComparisonBar from '@/components/ComparisonBar';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 

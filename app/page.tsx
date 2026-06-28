@@ -1,5 +1,4 @@
 import RecentProducts from '@/components/RecentProducts';
-import Image from 'next/image';
 import Link from 'next/link';
 
 const fetchProducts = async () => {
@@ -9,7 +8,6 @@ const fetchProducts = async () => {
 			next: { revalidate: 3600 },
 		}
 	);
-	if (!res.ok) return null;
 	const data = await res.json();
 	return data.products;
 };

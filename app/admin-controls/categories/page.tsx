@@ -2,11 +2,10 @@
 
 import CategoryCard from '@/components/CategoryCard';
 import Loader from '@/components/Loader';
-import { useSession } from 'next-auth/react';
-import { useEffect, useState, useCallback } from 'react';
+import CreateCategory from '@/components/CreateCategory';
+import { useState } from 'react';
 import { FiPlus, FiGrid } from 'react-icons/fi';
 import { MdCategory } from 'react-icons/md';
-import CreateCategory from '@/components/CreateCategory';
 
 interface Category {
   _id: string;
@@ -16,78 +15,97 @@ interface Category {
 }
 
 export default function CategoriesPage() {
-  const { status } = useSession();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
 
-  const fetchCategories = useCallback(async () => {
-    setLoading(true);
-    const result = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`);
-    const data = await result.json();
-    if (data.success && data.data) {
-      setCategories(data.data);
-    }
-    setLoading(false);
-  }, []);
+  const fetchCategories = async () => {
+    try {
+      setLoading(true);
 
-  useEffect(() => {
-    if (status === 'authenticated') {
-      queueMicrotask(() => void fetchCategories());
-    }
-  }, [status, fetchCategories]);
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/categories/all-categories`
+      );
 
-  if (status === 'loading' || (loading && categories.length === 0)) {
-    return <Loader label='Loading categories…' />;
-  }
+      const data = await res.json();
+
+      if (data.success) {
+        setCategories(data.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch categories:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) return <Loader label="Loading categories..." />;
 
   return (
-    <div className='space-y-8'>
-      <div className='flex items-center justify-between pb-6 border-b border-gray-100'>
-        <div className='flex items-center gap-4'>
-          <div className='flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50'>
-            <MdCategory className='text-blue-600 w-6 h-6' />
+    <div className="space-y-8">
+      <div className="flex items-center justify-between pb-6 border-b border-gray-100">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50">
+            <MdCategory className="w-6 h-6 text-blue-600" />
           </div>
+
           <div>
-            <h1 className='text-2xl font-bold text-gray-900'>Categories</h1>
-            <p className='text-sm text-gray-500 mt-0.5'>
-              {categories.length} {categories.length === 1 ? 'category' : 'categories'}
+            <h1 className="text-2xl font-bold text-gray-900">
+              Categories
+            </h1>
+
+            <p className="mt-0.5 text-sm text-gray-500">
+              {categories.length}{' '}
+              {categories.length === 1 ? 'category' : 'categories'}
             </p>
           </div>
         </div>
+
         <button
-          type='button'
-          className='flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow-sm'
-          onClick={() => setCreating((v) => !v)}
+          type="button"
+          onClick={() => setCreating(prev => !prev)}
+          className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
         >
-          <FiPlus className='w-4 h-4' />
+          <FiPlus className="w-4 h-4" />
           {creating ? 'Close' : 'Add Category'}
         </button>
       </div>
 
       {creating ? (
-        <CreateCategory onCreated={() => { void fetchCategories(); setCreating(false); }} />
+        <CreateCategory
+          onCreated={() => {
+            void fetchCategories();
+            setCreating(false);
+          }}
+        />
       ) : categories.length === 0 ? (
-        <div className='flex flex-col items-center justify-center py-24 gap-4 bg-gray-50 border border-dashed border-gray-200 rounded-2xl'>
-          <div className='flex items-center justify-center w-20 h-20 rounded-full bg-white shadow-sm'>
-            <FiGrid className='w-9 h-9 text-gray-300' />
+        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-gray-200 bg-gray-50 py-24">
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-sm">
+            <FiGrid className="h-9 w-9 text-gray-300" />
           </div>
-          <p className='text-gray-500 font-medium'>No categories yet</p>
+
+          <p className="font-medium text-gray-500">
+            No categories yet
+          </p>
+
           <button
-            type='button'
-            className='flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors'
+            type="button"
             onClick={() => setCreating(true)}
+            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
           >
-            <FiPlus className='w-4 h-4' /> Add your first category
+            <FiPlus className="w-4 h-4" />
+            Add your first category
           </button>
         </div>
       ) : (
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'>
-          {categories.map((item) => (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map(category => (
             <CategoryCard
-              key={item._id}
-              category={item}
-              onDeleted={(id) => setCategories((prev) => prev.filter((c) => c._id !== id))}
+              key={category._id}
+              category={category}
+              onDeleted={id =>
+                setCategories(prev => prev.filter(c => c._id !== id))
+              }
             />
           ))}
         </div>
