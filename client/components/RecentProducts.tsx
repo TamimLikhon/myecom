@@ -24,7 +24,7 @@ export default function RecentProducts({ products }: Props) {
 	return (
 		<div>
 			<div className='flex px-6 pt-2 pb-6 gap-5 flex-wrap w-full justify-center'>
-				{!products ? (
+				{!products || products.length === 0 ? (
 					<MsgShower msg={'No Products Available!'} />
 				) : (
 					products.map((item) => {

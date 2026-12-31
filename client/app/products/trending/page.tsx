@@ -1,12 +1,18 @@
 import RecentProducts from '@/components/RecentProducts';
 
+export const dynamic = 'force-dynamic';
+
 const fetchTrending = async () => {
-	const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/trending`, {
-		next: { revalidate: 3600 },
-	});
-	if (!res.ok) return [];
-	const data = await res.json();
-	return data.data;
+	try {
+		const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/trending`, {
+			cache: 'no-store',
+		});
+		if (!res.ok) return [];
+		const data = await res.json();
+		return data.data ?? [];
+	} catch {
+		return [];
+	}
 };
 
 export default async function TrendingProductsPage() {

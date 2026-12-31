@@ -1,15 +1,22 @@
 import RecentProducts from '@/components/RecentProducts';
 import Link from 'next/link';
 
+export const dynamic = 'force-dynamic';
+
 const fetchProducts = async () => {
-	const res = await fetch(
-		`${process.env.NEXT_PUBLIC_API_URL}/api/inventory?page=1`,
-		{
-			next: { revalidate: 3600 },
-		}
-	);
-	const data = await res.json();
-	return data.products;
+	try {
+		const res = await fetch(
+			`${process.env.NEXT_PUBLIC_API_URL}/api/inventory?page=1`,
+			{
+				cache: 'no-store',
+			}
+		);
+		if (!res.ok) return [];
+		const data = await res.json();
+		return data.products ?? [];
+	} catch {
+		return [];
+	}
 };
 
 export default async function Home() {
