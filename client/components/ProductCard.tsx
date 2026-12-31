@@ -3,7 +3,29 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-export default function ProductCard({ products }) {
+interface Product {
+	_id?: string;
+	name?: string;
+	title?: string;
+	slug?: string;
+	imageUrl?: string | string[];
+	colorImages?: { urls?: string[] }[];
+	thumbnailURL?: string;
+	price?: number;
+	isParent?: boolean;
+	variantCount?: number;
+	variantMinPrice?: number | null;
+	variantMaxPrice?: number | null;
+	activeOffer?: {
+		discountPercentage: number;
+	} | null;
+}
+
+interface ProductCardProps {
+	products: Product;
+}
+
+export default function ProductCard({ products }: ProductCardProps) {
 	const router = useRouter();
 	const name = products.name || products.title || products.name || '';
 	const imageUrl =
@@ -24,10 +46,10 @@ export default function ProductCard({ products }) {
 	const basePrice = isParent && variantMinPrice != null ? variantMinPrice : products.price;
 	const offer = products.activeOffer;
 
-	const displayPrice = (p) =>
-		offer ? (p * (1 - offer.discountPercentage / 100)).toFixed(2) : null;
+	const displayPrice = (p?: number | null) =>
+		offer && p != null ? (p * (1 - offer.discountPercentage / 100)).toFixed(2) : null;
 
-	const formatPrice = (p) => Number(p).toFixed(2);
+	const formatPrice = (p?: number | null) => Number(p).toFixed(2);
 
 	return (
 		<div
